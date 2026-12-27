@@ -15,6 +15,7 @@ import {
   ScrollText,
   Search,
   ShieldCheck,
+  Stethoscope,
   Video,
 } from 'lucide-react';
 import {
@@ -31,11 +32,13 @@ import {
 } from '../../data/medicalLibrary';
 import { WorkflowStepper } from '../shared/WorkflowStepper';
 import { BodyTestsDecoderView } from './BodyTestsDecoderView';
+import { ClinicalInferenceView } from './ClinicalInferenceView';
 import { MedicalDevicesPhysicsView } from './MedicalDevicesPhysicsView';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const BOOKMARKS_KEY = 'manithaneeyam_student_library_bookmarks_v1';
 
-type LibraryTab = 'books' | 'online' | 'youtube' | 'theses' | 'regional' | 'lab_decoder' | 'devices';
+type LibraryTab = 'books' | 'online' | 'youtube' | 'theses' | 'regional' | 'lab_decoder' | 'devices' | 'clinical_inference';
 
 const ACADEMIC_LEVELS: AcademicLevel[] = ['All', 'MBBS', 'MD/MS', 'Super-Specialty', 'PhD / Research'];
 
@@ -69,6 +72,7 @@ interface MedicalLibraryViewProps {
 }
 
 export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<LibraryTab>('books');
   const [search, setSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState<AcademicLevel>('All');
@@ -211,7 +215,9 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
               ? 5
               : activeTab === 'lab_decoder'
                 ? 6
-                : 7;
+                : activeTab === 'devices'
+                  ? 7
+                  : 8;
 
   return (
     <div className="space-y-5">
@@ -226,6 +232,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
           { id: 'ml5', step: 5, label: 'Global / India / State', hint: `${REGIONAL_RESEARCH_BENCHMARKS.length} hubs`, onClick: () => setActiveTab('regional') },
           { id: 'ml6', step: 6, label: 'Body Tests & Labs', hint: 'Decode reports', onClick: () => setActiveTab('lab_decoder') },
           { id: 'ml7', step: 7, label: 'Devices & Physics', hint: 'Science & buy links', onClick: () => setActiveTab('devices') },
+          { id: 'ml8', step: 8, label: t('lib_tab_clinical'), hint: t('lib_tab_clinical_hint'), onClick: () => setActiveTab('clinical_inference') },
         ]}
       />
 
@@ -301,6 +308,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
             ['regional', 'Global, India & State Analysis', MapPin],
             ['lab_decoder', 'Body Tests & Lab Decoder', FlaskConical],
             ['devices', 'Medical Devices & Physics', Cpu],
+            ['clinical_inference', t('lib_tab_clinical'), Stethoscope],
           ] as const).map(([key, label, Icon]) => (
             <button
               key={key}
@@ -318,7 +326,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
           ))}
         </div>
 
-        {activeTab !== 'lab_decoder' && activeTab !== 'devices' && (
+        {activeTab !== 'lab_decoder' && activeTab !== 'devices' && activeTab !== 'clinical_inference' && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <div className={`relative ${activeTab === 'books' ? 'md:col-span-5' : 'md:col-span-7'}`}>
             <Search className="w-4 h-4 text-[#4A6066] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -879,6 +887,9 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
 
       {/* TAB 7: MEDICAL DEVICES & PHYSICS */}
       {activeTab === 'devices' && <MedicalDevicesPhysicsView />}
+
+      {/* TAB 8: SYMPTOM INFERENCE, VITALS TABLE & GARTNER REPORT */}
+      {activeTab === 'clinical_inference' && <ClinicalInferenceView />}
 
       {/* Academic Honesty & Disclaimer Footer */}
       <div className="bg-[#EEF4F4]/70 rounded-xl px-4 py-3 text-[11px] text-[#4A6066] flex items-start gap-2 leading-relaxed">

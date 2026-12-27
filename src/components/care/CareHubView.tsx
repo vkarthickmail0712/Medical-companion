@@ -8,6 +8,7 @@ import {
   Compass,
   Crown,
   GraduationCap,
+  HelpCircle,
   Landmark,
   Leaf,
   MessageSquare,
@@ -31,6 +32,7 @@ import { DepartmentExplorer } from './DepartmentExplorer';
 import { DietAdvisorTracker } from './DietAdvisorTracker';
 import { DiseasePatternsView } from './DiseasePatternsView';
 import { GovtSchemesView } from './GovtSchemesView';
+import { HelpSupportHubView } from './HelpSupportHubView';
 import { HospitalGuideView } from './HospitalGuideView';
 import { InsuranceDecoderView } from './InsuranceDecoderView';
 import { MedicalLibraryView } from './MedicalLibraryView';
@@ -55,6 +57,7 @@ export type CareHubSubTab =
   | 'ayush'
   | 'qa_matrix'
   | 'chat'
+  | 'support'
   | 'memberships';
 
 interface CareHubViewProps {
@@ -102,6 +105,7 @@ export function CareHubView({
           ['ayush', 'AYUSH & Holistic Care', Leaf],
           ['qa_matrix', 'QA & Architecture Matrix', Compass],
           ['chat', 'AI Physio & Care Chat', MessageSquare],
+          ['support', 'FAQs, Queries & Support', HelpCircle],
           ['memberships', 'Memberships & Passes', Crown],
         ] as const).map(([key, label, Icon]) => (
           <button
@@ -251,6 +255,8 @@ export function CareHubView({
           onBookPhysio={onBookPhysioHome}
         />
       )}
+
+      {subTab === 'support' && <HelpSupportHubView onNotify={onNotify} />}
 
       {subTab === 'memberships' && (
         <MembershipCardsView

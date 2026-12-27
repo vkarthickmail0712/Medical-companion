@@ -287,11 +287,18 @@ app.post('/api/scan-discharge', async (req, res) => {
 
 app.post('/api/care-chat', async (req, res) => {
   try {
-    const { message, history, departmentName } = req.body ?? {};
+    const { message, history, departmentName, language } = req.body ?? {};
     if (typeof message !== 'string' || !message.trim()) {
       res.status(400).json({ error: 'Please type a care, physiotherapy, or recovery question.' });
       return;
     }
+
+    const langDirective =
+      language === 'ta'
+        ? 'Respond clearly in natural Tamil (தமிழ்). Keep medical abbreviations like SpO2, BP, HbA1c, ECG, ABHA, TPA, 108 clear alongside Tamil explanations.'
+        : language === 'hi'
+          ? 'Respond clearly in natural Hindi (हिन्दी). Keep medical abbreviations like SpO2, BP, HbA1c, ECG, ABHA, TPA, 108 clear alongside Hindi explanations.'
+          : 'Respond clearly in plain, warm English.';
 
     const ai = getGeminiClient();
     const cleanHistory = Array.isArray(history)
@@ -304,7 +311,7 @@ app.post('/api/care-chat', async (req, res) => {
 
     const deptContext =
       typeof departmentName === 'string' && departmentName.trim()
-        ? `Selected hospital department focus: ${departmentName.trim().slice(0, 80)}.\n`
+        ? `Selected hospital department or app focus: ${departmentName.trim().slice(0, 100)}.\n`
         : '';
 
     const prompt = `${deptContext}${cleanHistory ? `Recent conversation:\n${cleanHistory}\n\n` : ''}User question: ${message.trim().slice(0, 800)}`;
@@ -312,7 +319,7 @@ app.post('/api/care-chat', async (req, res) => {
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction:
-        'You are the Manithaneeyam Care & Physiotherapy Guide — a calm, practical healthcare navigation assistant for families in Chennai, India. Help users understand: (1) which hospital department and assistive support (attender, wheelchair, lab escort, TPA insurance desk) they need, (2) safe home physiotherapy awareness & mobility prep (never forcing painful movements), (3) home-care assistance tasks, and (4) clear step-by-step recovery checkpoints. Keep replies concise, well-structured with short bullet points, warm and plain-English. Never diagnose, never prescribe specific drug doses, and always include a brief note to follow their treating doctor or physiotherapist and seek emergency care for severe red flags (chest pain, heavy bleeding, trouble breathing, high fever).',
+        `You are Seva Buddy, the Manithaneeyam interactive healthcare, clinical study, and app navigation assistant for families and medical students in India. ${langDirective} Help users understand: (1) symptom reasoning & which hospital department or app feature to open (Anatomy Map, Symptom Inference & Vitals, Body Tests Decoder, Devices & Physics, Books & PhD Theses, Disease Patterns Top 30, AYUSH Care, Policy & IT TPAs, BMI & Vaccines, QA Matrix, or Book Attender), (2) routine vitals awareness (normal/low/high general ranges), (3) safe home-care assistance & physiotherapy prep, and (4) clear step-by-step checklists. Keep replies concise with short bullet points. Never diagnose, never prescribe specific drug doses, and always include a brief reminder to consult a treating doctor and call 108 / 112 for severe red flags (chest pain, heavy bleeding, trouble breathing, stroke signs).`,
       input: prompt,
       generation_config: { thinking_level: 'low' },
       store: false,

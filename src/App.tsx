@@ -43,7 +43,9 @@ import { LiveTrackingView } from './components/LiveTrackingView';
 import { ProfileView } from './components/ProfileView';
 import { RecoveryHub } from './components/recovery/RecoveryHub';
 import { PersonaJourneyBar } from './components/shared/PersonaJourneyBar';
+import { SevaBuddyBot } from './components/shared/SevaBuddyBot';
 import { WorkflowStepper } from './components/shared/WorkflowStepper';
+import { LanguageProvider, LanguageSwitcher, useLanguage } from './i18n/LanguageContext';
 import {
   DEFAULT_PATIENT_PROFILE,
   HOSPITALS,
@@ -127,6 +129,7 @@ function randomOtp(): string {
 }
 
 function AppShell() {
+  const { t } = useLanguage();
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [tab, setTab] = useState<ActiveTab>('book');
@@ -1273,11 +1276,11 @@ function AppShell() {
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             {([
-              ['book', 'Book Care'],
-              ['hospitals', 'Hospitals'],
-              ['recovery', 'Recovery'],
-              ['records', 'ABHA & KYC'],
-              ['track', 'Live Track'],
+              ['book', t('nav_book')],
+              ['hospitals', t('nav_hospitals')],
+              ['recovery', t('nav_recovery')],
+              ['records', t('nav_records')],
+              ['track', t('nav_track')],
             ] as const).map(([key, label]) => (
               <button
                 key={key}
@@ -1294,24 +1297,25 @@ function AppShell() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <LanguageSwitcher compact />
             {user ? (
               <button
                 type="button"
                 onClick={() => setTab('profile')}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#EEF4F4] hover:bg-[#DAE6E6] text-xs font-semibold text-[#0F2429] inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+                className="min-h-[40px] px-3 rounded-xl bg-[#EEF4F4] hover:bg-[#DAE6E6] text-xs font-semibold text-[#0F2429] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
                 <UserCircle className="w-4 h-4 text-[#0F766E]" />
-                <span>{user.displayName?.split(' ')[0] || 'Profile'}</span>
+                <span className="hidden sm:inline">{user.displayName?.split(' ')[0] || t('nav_profile')}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleSignIn}
                 disabled={signingIn}
-                className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                className="min-h-[40px] px-3 sm:px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
               >
-                {signingIn ? 'Signing in…' : 'Sign in'}
+                {signingIn ? t('nav_signing_in') : t('nav_signin')}
               </button>
             )}
           </div>
@@ -1619,6 +1623,16 @@ function AppShell() {
                         className="text-[#0F766E] font-medium hover:underline"
                       >
                         Dept Mind Map
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCareHubSubTab('support');
+                          setTab('hospitals');
+                        }}
+                        className="text-[#0F766E] font-medium hover:underline"
+                      >
+                        FAQs, Queries &amp; Support
                       </button>
                       <button
                         type="button"
@@ -1969,11 +1983,11 @@ function AppShell() {
       >
         <div className="grid grid-cols-5 h-16 items-center">
           {([
-            ['book', 'Book', Home],
-            ['hospitals', 'Hospitals', Building2],
-            ['recovery', 'Recovery', HeartPulse],
-            ['records', 'ABHA', FileScan],
-            ['profile', 'Profile', UserCircle],
+            ['book', t('m_book'), Home],
+            ['hospitals', t('m_hospitals'), Building2],
+            ['recovery', t('m_recovery'), HeartPulse],
+            ['records', t('m_abha'), FileScan],
+            ['profile', t('m_profile'), UserCircle],
           ] as const).map(([key, label, Icon]) => {
             const active = tab === key;
             return (
@@ -1992,6 +2006,14 @@ function AppShell() {
           })}
         </div>
       </nav>
+
+      {/* Always-On Floating Trilingual Seva Buddy Bot */}
+      <SevaBuddyBot
+        onNavigate={(nextTab, careSubTab) => {
+          if (careSubTab) setCareHubSubTab(careSubTab);
+          setTab(nextTab);
+        }}
+      />
     </div>
   );
 }
@@ -1999,7 +2021,9 @@ function AppShell() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AppShell />
+      <LanguageProvider>
+        <AppShell />
+      </LanguageProvider>
     </ErrorBoundary>
   );
 }
