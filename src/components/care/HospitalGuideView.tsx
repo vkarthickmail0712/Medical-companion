@@ -264,7 +264,7 @@ export function HospitalGuideView({
               <div className="rounded-xl bg-[#E6F4F3]/60 border border-[#0F766E]/25 p-4 space-y-2">
                 <h3 className="text-xs font-bold text-[#0F766E] inline-flex items-center gap-1.5">
                   <UserCheck className="w-3.5 h-3.5" />
-                  How a Manithaneeyam Attender Helps
+                  How a Manitha Neeyam Attender Helps
                 </h3>
                 <ul className="space-y-1.5 text-xs text-[#0F2429] list-disc pl-4 leading-relaxed">
                   {activeStep.attenderSupport.map((item, i) => (
@@ -543,7 +543,7 @@ export function HospitalGuideView({
                   India Healthcare Standards, Schemes &amp; Quality Bodies
                 </h2>
                 <p className="text-xs text-[#4A6066]">
-                  Official public portals and digital health frameworks referenced across Manithaneeyam.
+                  Official public portals and digital health frameworks referenced across Manitha Neeyam.
                 </p>
               </div>
             </div>

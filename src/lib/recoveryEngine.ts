@@ -304,5 +304,5 @@ export function formatINRSimple(amount: number): string {
 
 export function dispatchNotificationLog(channel: 'push' | 'sms' | 'whatsapp', title: string, body: string) {
   // Adapter hook ready for real FCM / SMS / WhatsApp Business API env credentials in production
-  console.info(`[Manithaneeyam Notify · ${channel.toUpperCase()}] ${title} — ${body}`);
+  console.info(`[Manitha Neeyam Notify · ${channel.toUpperCase()}] ${title} — ${body}`);
 }

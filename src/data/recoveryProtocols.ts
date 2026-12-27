@@ -50,7 +50,7 @@ export const RECOVERY_DEMO_USERS: RecoveryDemoUser[] = [
     id: 'usr_admin',
     fullName: 'Clinical Governance Lead',
     phone: '+91 44 2200 1080',
-    email: 'governance@manithaneeyam.demo',
+    email: 'governance@manitha-neeyam.demo',
     role: 'super_admin',
     preferredLang: 'en',
   },

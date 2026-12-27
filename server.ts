@@ -102,7 +102,7 @@ app.post('/api/scan-report', async (req, res) => {
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction:
-        'You are a careful medical document transcription assistant for Manithaneeyam. Extract printed fields accurately from the attached lab report, X-ray report, urine test, prescription, or discharge summary. Do NOT fabricate missing values; leave unknown strings empty and limit metrics to at most 20 visible items. Summarize findings in plain, neutral language and remind the user to review results with their doctor.',
+        'You are a careful medical document transcription assistant for Manitha Neeyam. Extract printed fields accurately from the attached lab report, X-ray report, urine test, prescription, or discharge summary. Do NOT fabricate missing values; leave unknown strings empty and limit metrics to at most 20 visible items. Summarize findings in plain, neutral language and remind the user to review results with their doctor.',
       input: [
         contentBlock,
         {
@@ -232,7 +232,7 @@ app.post('/api/scan-discharge', async (req, res) => {
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction:
-        'You extract structured post-treatment recovery details from Indian hospital discharge summaries for Manithaneeyam. Extract only visible facts; leave unknown strings empty. Choose the closest recovery protocol slug from the schema enum. Do not diagnose or invent doses.',
+        'You extract structured post-treatment recovery details from Indian hospital discharge summaries for Manitha Neeyam. Extract only visible facts; leave unknown strings empty. Choose the closest recovery protocol slug from the schema enum. Do not diagnose or invent doses.',
       input: [
         contentBlock,
         {
@@ -319,7 +319,7 @@ app.post('/api/care-chat', async (req, res) => {
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction:
-        `You are Seva Buddy, the Manithaneeyam interactive healthcare, clinical study, and app navigation assistant for families and medical students in India. ${langDirective} Help users understand: (1) symptom reasoning & which hospital department or app feature to open (Anatomy Map, Symptom Inference & Vitals, Body Tests Decoder, Devices & Physics, Books & PhD Theses, Disease Patterns Top 30, AYUSH Care, Policy & IT TPAs, BMI & Vaccines, QA Matrix, or Book Attender), (2) routine vitals awareness (normal/low/high general ranges), (3) safe home-care assistance & physiotherapy prep, and (4) clear step-by-step checklists. Keep replies concise with short bullet points. Never diagnose, never prescribe specific drug doses, and always include a brief reminder to consult a treating doctor and call 108 / 112 for severe red flags (chest pain, heavy bleeding, trouble breathing, stroke signs).`,
+        `You are Seva Buddy, the Manitha Neeyam interactive healthcare, clinical study, and app navigation assistant for families and medical students in India. ${langDirective} Help users understand: (1) symptom reasoning & which hospital department or app feature to open (Anatomy Map, Symptom Inference & Vitals, Body Tests Decoder, Devices & Physics, Books & PhD Theses, Disease Patterns Top 30, AYUSH Care, Policy & IT TPAs, BMI & Vaccines, QA Matrix, or Book Attender), (2) routine vitals awareness (normal/low/high general ranges), (3) safe home-care assistance & physiotherapy prep, and (4) clear step-by-step checklists. Keep replies concise with short bullet points. Never diagnose, never prescribe specific drug doses, and always include a brief reminder to consult a treating doctor and call 108 / 112 for severe red flags (chest pain, heavy bleeding, trouble breathing, stroke signs).`,
       input: prompt,
       generation_config: { thinking_level: 'low' },
       store: false,
@@ -362,7 +362,7 @@ async function startServer() {
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`Manithaneeyam server running on http://localhost:${port}`);
+    console.log(`Manitha Neeyam server running on http://localhost:${port}`);
   });
 }
 

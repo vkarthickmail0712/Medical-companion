@@ -992,7 +992,7 @@ export function AdminGovernancePortal({
             </button>
           </div>
           <p className="text-[11px] text-[#4A6066]">
-            Reference relational blueprint matching all 15 requested tables. Runtime persistence currently runs on Manithaneeyam’s live Firebase Firestore + local fallback.
+            Reference relational blueprint matching all 15 requested tables. Runtime persistence currently runs on Manitha Neeyam’s live Firebase Firestore + local fallback.
           </p>
           <pre className="rounded-xl bg-[#0F2429] text-teal-100 p-4 text-[11px] font-mono overflow-x-auto max-h-[480px]">
             {schemaMode === 'prisma' ? PRISMA_SCHEMA_BLUEPRINT : SUPABASE_RLS_SQL}

@@ -229,7 +229,7 @@ export function ProfileView({
   const handleExportMyData = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      notice: 'Manithaneeyam DPDP personal data export (local preview + synced profile)',
+      notice: 'Manitha Neeyam DPDP personal data export (local preview + synced profile)',
       profile: form,
       abhaNumber: abhaInput || null,
       insurancePolicy: {
@@ -253,7 +253,7 @@ export function ProfileView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `manithaneeyam-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `manitha-neeyam-my-data-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     onNotify?.('Personal data exported as JSON.');

@@ -245,7 +245,7 @@ export function DepartmentExplorer({
                 <circle cx="500" cy="280" r="82" fill="#0F2429" />
                 <circle cx="500" cy="280" r="70" fill="none" stroke="#14B8A6" strokeWidth="2" strokeDasharray="5 4" />
                 <text x="500" y="272" textAnchor="middle" fill="#FFFFFF" fontSize="16" fontWeight="800">
-                  Manithaneeyam
+                  Manitha Neeyam
                 </text>
                 <text x="500" y="294" textAnchor="middle" fill="#99F6E4" fontSize="11.5" fontWeight="600">
                   Care &amp; Support Hub

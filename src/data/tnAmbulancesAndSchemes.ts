@@ -537,7 +537,7 @@ export const GOVT_HEALTH_SCHEMES: GovtHealthScheme[] = [
     summary: 'Consent-based national digital health account linking hospital discharge summaries, lab reports & prescriptions safely across India.',
     eligibility: 'All Indian residents.',
     documents: ['Aadhaar or Driving License with mobile OTP'],
-    howToUse: 'Create or link directly inside Manithaneeyam’s ABHA & KYC tab.',
+    howToUse: 'Create or link directly inside Manitha Neeyam’s ABHA & KYC tab.',
     officialUrl: 'https://abdm.gov.in/',
   },
 ];

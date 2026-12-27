@@ -43,7 +43,7 @@ export function CareAssistantChat({
     {
       id: 'welcome_ai',
       role: 'assistant',
-      text: 'Hello! I am the Manithaneeyam Care & Physiotherapy Guide. Ask me which hospital department and attender support you need, safe home physiotherapy awareness, equipment prep, or step-by-step recovery plans.',
+      text: 'Hello! I am the Manitha Neeyam Care & Physiotherapy Guide. Ask me which hospital department and attender support you need, safe home physiotherapy awareness, equipment prep, or step-by-step recovery plans.',
       ts: Date.now(),
     },
   ]);

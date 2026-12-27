@@ -128,7 +128,7 @@ export function HospitalsDirectory({
         </div>
       </div>
 
-      {/* Supportive Services & Facilities Provided by Manithaneeyam */}
+      {/* Supportive Services & Facilities Provided by Manitha Neeyam */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-lg font-bold text-[#0F2429]">
@@ -421,10 +421,10 @@ export function HospitalsDirectory({
                       <div>{h.facilities.join(' · ')}</div>
                     </div>
 
-                    {/* Manithaneeyam Supportive Services */}
+                    {/* Manitha Neeyam Supportive Services */}
                     <div className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3 space-y-1.5">
                       <div className="text-[11px] font-semibold text-[#0F766E]">
-                        Manithaneeyam Support at This Hospital
+                        Manitha Neeyam Support at This Hospital
                       </div>
                       <ul className="grid grid-cols-1 gap-1">
                         {h.attenderSupport.slice(0, 3).map((item) => (
@@ -517,7 +517,7 @@ export function HospitalsDirectory({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-[#0F2429]">Manithaneeyam Attender Support</div>
+              <div className="text-xs font-bold text-[#0F2429]">Manitha Neeyam Attender Support</div>
               <ul className="space-y-1 text-xs text-[#0F2429]">
                 {detailHospital.attenderSupport.map((s) => (
                   <li key={s} className="flex items-center gap-1.5">

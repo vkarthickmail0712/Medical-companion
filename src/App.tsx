@@ -44,6 +44,7 @@ import { ProfileView } from './components/ProfileView';
 import { RecoveryHub } from './components/recovery/RecoveryHub';
 import { PersonaJourneyBar } from './components/shared/PersonaJourneyBar';
 import { SevaBuddyBot } from './components/shared/SevaBuddyBot';
+import { ThirukkuralBanner } from './components/shared/ThirukkuralBanner';
 import { WorkflowStepper } from './components/shared/WorkflowStepper';
 import { LanguageProvider, LanguageSwitcher, useLanguage } from './i18n/LanguageContext';
 import {
@@ -1256,7 +1257,7 @@ function AppShell() {
   };
 
   const handleCopyShareLink = (booking: BookingRecord) => {
-    const shareText = `Manithaneeyam Live Visit (${booking.id}): ${booking.companionName} escorting ${booking.patientName} to ${booking.hospitalName}. Tracking code: ${booking.shareCode}`;
+    const shareText = `Manitha Neeyam Live Visit (${booking.id}): ${booking.companionName} escorting ${booking.patientName} to ${booking.hospitalName}. Tracking code: ${booking.shareCode}`;
     navigator.clipboard?.writeText(shareText).catch(() => {});
     notify(`Live family tracking summary copied (${booking.shareCode}).`);
   };
@@ -1271,7 +1272,7 @@ function AppShell() {
             onClick={() => setTab('book')}
             className="font-display text-lg font-extrabold tracking-tight text-[#0F766E] whitespace-nowrap shrink-0"
           >
-            Manithaneeyam
+            Manitha Neeyam
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
@@ -1409,6 +1410,16 @@ function AppShell() {
                 >
                   Body Anatomy &amp; Physiology
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCareHubSubTab('support');
+                    setTab('hospitals');
+                  }}
+                  className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  FAQs &amp; About Us
+                </button>
                 {activeBooking && activeBooking.status !== 'completed' && activeBooking.status !== 'cancelled' && (
                   <button
                     type="button"
@@ -1421,6 +1432,9 @@ function AppShell() {
                 )}
               </div>
             </div>
+
+            {/* Running 3-Language Thirukkural Inspiration Slider (Helping Buddy for Patients) */}
+            <ThirukkuralBanner />
 
             <PersonaJourneyBar
               onNavigate={(target) => {

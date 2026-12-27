@@ -218,7 +218,7 @@ export function AmbulancesDirectoryView({ onBookTransferEscort }: AmbulancesDire
         <p className="text-[11px] text-[#4A6066] bg-[#EEF4F4]/70 rounded-xl px-4 py-3 leading-relaxed flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
           <span>
-            For life-threatening emergencies always dial <strong>108</strong> or <strong>112</strong> immediately (free toll-free government dispatch). Private ambulance fare ranges are indicative estimates — confirm exact oxygen/ventilator/doctor escort charges before inter-city transfers. Manithaneeyam attendants coordinate hospital admission, paperwork, and family tracking alongside ambulance transport.
+            For life-threatening emergencies always dial <strong>108</strong> or <strong>112</strong> immediately (free toll-free government dispatch). Private ambulance fare ranges are indicative estimates — confirm exact oxygen/ventilator/doctor escort charges before inter-city transfers. Manitha Neeyam attendants coordinate hospital admission, paperwork, and family tracking alongside ambulance transport.
           </span>
         </p>
       </section>

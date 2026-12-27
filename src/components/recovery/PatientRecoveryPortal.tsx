@@ -1713,7 +1713,7 @@ export function PatientRecoveryPortal({
                 <div className="flex items-start justify-between gap-3 border-b border-[#EEF4F4] pb-4">
                   <div>
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-[#0F766E]">
-                      Manithaneeyam · Reimbursement Packet Summary
+                      Manitha Neeyam · Reimbursement Packet Summary
                     </div>
                     <h3 className="font-display text-lg font-bold text-[#0F2429] mt-0.5">
                       {activeCase.patientName} ({activeCase.id})

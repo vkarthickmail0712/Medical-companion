@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  Compass,
   Copy,
+  HeartHandshake,
   HelpCircle,
   Mail,
   MessageSquarePlus,
@@ -10,7 +12,9 @@ import {
   Search,
   Send,
   Share2,
+  ShieldAlert,
   ShieldCheck,
+  Target,
   Trash2,
   ExternalLink,
   ChevronDown,
@@ -20,7 +24,7 @@ import { useLanguage, type LocalizedText } from '../../i18n/LanguageContext';
 
 const SUPPORT_QUERIES_KEY = 'manithaneeyam_support_queries_v1';
 
-type SupportTab = 'faqs' | 'query' | 'write' | 'social';
+type SupportTab = 'faqs' | 'query' | 'write' | 'about' | 'social';
 
 interface FaqItem {
   id: string;
@@ -160,7 +164,7 @@ const SOCIAL_HANDLES = [
   {
     id: 'soc-yt',
     platform: 'YouTube',
-    handle: '@ManithaneeyamCare',
+    handle: '@ManithaNeeyamCare',
     purpose: {
       en: 'Hospital walk-throughs, vitals tutorials, Tamil/Hindi/English awareness videos',
       ta: 'மருத்துவமனை வழிகாட்டுதல், உயிர்நிலை விளக்கம் மற்றும் விழிப்புணர்வு காணொளிகள்',
@@ -172,7 +176,7 @@ const SOCIAL_HANDLES = [
   {
     id: 'soc-ig',
     platform: 'Instagram',
-    handle: '@manithaneeyam.health',
+    handle: '@manitha.neeyam',
     purpose: {
       en: 'Daily vaccine timeline reels, lab test decoding carousels & caregiver tips',
       ta: 'தினசரி தடுப்பூசி கால அட்டவணை, ரத்தப் பரிசோதனை & பராமரிப்பாளர் குறிப்புகள்',
@@ -184,7 +188,7 @@ const SOCIAL_HANDLES = [
   {
     id: 'soc-x',
     platform: 'X (Twitter)',
-    handle: '@ManithaneeyamIN',
+    handle: '@ManithaNeeyamIN',
     purpose: {
       en: 'Seasonal outbreak alerts, IRDAI/PM-JAY updates & platform announcements',
       ta: 'பருவ நோய்கள் எச்சரிக்கை, காப்பீட்டு மாற்றங்கள் & புதிய அறிவிப்புகள்',
@@ -196,7 +200,7 @@ const SOCIAL_HANDLES = [
   {
     id: 'soc-li',
     platform: 'LinkedIn',
-    handle: 'Manithaneeyam Healthcare',
+    handle: 'Manitha Neeyam Healthcare',
     purpose: {
       en: 'Hospital B2B partnerships, TPA integrations, clinical research & careers',
       ta: 'மருத்துவமனை கூட்டாண்மை, TPA இணைப்புகள், ஆராய்ச்சி & வேலைவாய்ப்பு',
@@ -208,7 +212,7 @@ const SOCIAL_HANDLES = [
   {
     id: 'soc-wa',
     platform: 'WhatsApp Channel',
-    handle: 'Manithaneeyam Health Desk',
+    handle: 'Manitha Neeyam Health Desk',
     purpose: {
       en: 'Verified camp schedules, Tamil/Hindi health bulletins & seasonal checklists',
       ta: 'மருத்துவ முகாம் விவரங்கள், பருவ கால ஆரோக்கிய செய்திகள் & வழிகாட்டி',
@@ -220,7 +224,7 @@ const SOCIAL_HANDLES = [
   {
     id: 'soc-tg',
     platform: 'Telegram Study Group',
-    handle: '@ManithaneeyamScholars',
+    handle: '@ManithaNeeyamScholars',
     purpose: {
       en: 'MBBS, MD/MS & PhD peer notes, Shodhganga links & weekly case quizzes',
       ta: 'MBBS, MD/MS & PhD குறிப்புகள், ஆராய்ச்சி இணைப்புகள் & வாராந்திர வினாடி வினா',
@@ -334,7 +338,7 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
   };
 
   const mailtoBody = encodeURIComponent(
-    `Hello Manithaneeyam Support,\n\n[Language: ${lang.toUpperCase()}]\nName: ${qName || ''}\nTopic: ${qCategory}\nDetails:\n`,
+    `Hello Manitha Neeyam Support,\n\n[Language: ${lang.toUpperCase()}]\nName: ${qName || ''}\nTopic: ${qCategory}\nDetails:\n`,
   );
 
   const labels = {
@@ -350,7 +354,8 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
     },
     tabFaqs: { en: 'FAQs', ta: 'கேள்வி-பதில்', hi: 'FAQ' },
     tabQuery: { en: `Create Query (${queries.length})`, ta: `கேள்வி பதிவு (${queries.length})`, hi: `प्रश्न दर्ज करें (${queries.length})` },
-    tabWrite: { en: 'Write to Support', ta: 'உதவிக்கு எழுத', hi: 'सपोर्ट को लिखें' },
+    tabWrite: { en: 'Contacts & Escalation', ta: 'தொடர்பு & மேல்முறையீடு', hi: 'संपर्क और एस्केलेशन' },
+    tabAbout: { en: 'About Us & Mission', ta: 'எங்களை பற்றி & நோக்கம்', hi: 'हमारे बारे में व मिशन' },
     tabSocial: { en: 'Social Handles', ta: 'சமூக ஊடகங்கள்', hi: 'सोशल हैंडल' },
   };
 
@@ -361,7 +366,7 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
         <div className="space-y-1 max-w-3xl">
           <div className="text-xs font-semibold text-[#0F766E] inline-flex items-center gap-1.5">
             <HelpCircle className="w-4 h-4" />
-            Help Center · EN / தமிழ் / हिन्दी
+            Manitha Neeyam Help Center · EN / தமிழ் / हिन्दी
           </div>
           <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F2429]">
             {pick(labels.title)}
@@ -376,6 +381,7 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
             ['faqs', pick(labels.tabFaqs), HelpCircle],
             ['query', pick(labels.tabQuery), MessageSquarePlus],
             ['write', pick(labels.tabWrite), Mail],
+            ['about', pick(labels.tabAbout), HeartHandshake],
             ['social', pick(labels.tabSocial), Share2],
           ] as const).map(([key, label, Icon]) => (
             <button
@@ -619,11 +625,11 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
               <p className="text-xs text-[#4A6066] leading-relaxed">
                 Write directly for booking changes, hospital onboarding, TPA desk coordination, academic references, or technical issues.
               </p>
-              <div className="font-mono text-xs font-semibold text-[#0F766E]">support@manithaneeyam.in</div>
+              <div className="font-mono text-xs font-semibold text-[#0F766E]">support@manitha-neeyam.in</div>
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
               <a
-                href={`mailto:support@manithaneeyam.in?subject=Manithaneeyam%20Support%20Query&body=${mailtoBody}`}
+                href={`mailto:support@manitha-neeyam.in?subject=Manitha%20Neeyam%20Support%20Query&body=${mailtoBody}`}
                 className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <Mail className="w-3.5 h-3.5" />
@@ -631,7 +637,7 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
               </a>
               <button
                 type="button"
-                onClick={() => copyText('support@manithaneeyam.in', 'Support Email')}
+                onClick={() => copyText('support@manitha-neeyam.in', 'Support Email')}
                 className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-semibold text-[#0F2429] inline-flex items-center gap-1"
               >
                 <Copy className="w-3.5 h-3.5" /> Copy
@@ -662,7 +668,7 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
               </a>
               <button
                 type="button"
-                onClick={() => copyText('grievance@manithaneeyam.in', 'DPO Email')}
+                onClick={() => copyText('grievance@manitha-neeyam.in', 'DPO Email')}
                 className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-semibold text-[#0F2429] inline-flex items-center gap-1"
               >
                 <Copy className="w-3.5 h-3.5" /> Grievance Mail
@@ -674,15 +680,152 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center">
               <Clock className="w-5 h-5" />
             </div>
-            <h3 className="font-display text-base font-bold text-[#0F2429]">Hours, SLA & Grievance Desk</h3>
+            <h3 className="font-display text-base font-bold text-[#0F2429]">Hours, SLA &amp; Headquarters</h3>
             <ul className="text-xs text-[#4A6066] space-y-1.5 leading-relaxed">
               <li><strong className="text-[#0F2429]">Care Desk Hours:</strong> 7:00 AM – 10:00 PM IST (All days)</li>
               <li><strong className="text-[#0F2429]">Urgent Ticket SLA:</strong> Within 2 hours</li>
               <li><strong className="text-[#0F2429]">General / Student Queries:</strong> Within 24 working hours</li>
-              <li><strong className="text-[#0F2429]">DPDP / Data Officer:</strong> grievance@manithaneeyam.in (T+7 days)</li>
+              <li><strong className="text-[#0F2429]">Office Hub:</strong> T. Nagar / Adyar, Chennai, Tamil Nadu</li>
               <li><strong className="text-[#0F2429]">Languages:</strong> English · தமிழ் · हिन्दी</li>
             </ul>
           </article>
+
+          {/* 4-Level Contacts & Escalation Matrix */}
+          <section className="md:col-span-2 lg:col-span-3 bg-white border border-[#DAE6E6] rounded-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F6FAFA] border-b border-[#DAE6E6] flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#0F766E]" />
+              <div>
+                <h3 className="font-display text-sm font-bold text-[#0F2429]">
+                  Contacts &amp; 4-Level Escalation Support Matrix
+                </h3>
+                <p className="text-[11px] text-[#4A6066]">
+                  If your concern is not resolved inside the target SLA, escalate directly to the next level with your Ticket ID (MNT-2026-XXXX).
+                </p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#EEF4F4] text-[11px] font-bold text-[#0F2429] border-b border-[#DAE6E6]">
+                    <th className="py-2.5 px-4">Level</th>
+                    <th className="py-2.5 px-4">Desk / Contact Person</th>
+                    <th className="py-2.5 px-4">When to Contact</th>
+                    <th className="py-2.5 px-4">Phone / Email</th>
+                    <th className="py-2.5 px-4">Target SLA</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEF4F4]">
+                  <tr>
+                    <td className="py-3 px-4 font-bold text-[#0F766E]">Level 1</td>
+                    <td className="py-3 px-4 font-semibold text-[#0F2429]">Care Support Desk</td>
+                    <td className="py-3 px-4 text-[#4A6066]">Bookings, rescheduling, FAQs, student library &amp; app help</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#0F2429]">support@manitha-neeyam.in<br />+91 44-4800-1080</td>
+                    <td className="py-3 px-4 font-semibold text-[#0F766E] tabular-nums">&lt; 2h urgent · 24h std</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-bold text-amber-800">Level 2</td>
+                    <td className="py-3 px-4 font-semibold text-[#0F2429]">City Operations Supervisor</td>
+                    <td className="py-3 px-4 text-[#4A6066]">Attender delays, hospital desk handoff, receipt/billing disputes</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#0F2429]">ops-lead@manitha-neeyam.in<br />+91 44-4800-1082</td>
+                    <td className="py-3 px-4 font-semibold text-amber-800 tabular-nums">Within 4 hours</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-bold text-red-700">Level 3</td>
+                    <td className="py-3 px-4 font-semibold text-[#0F2429]">Safety &amp; Clinical Governance Lead</td>
+                    <td className="py-3 px-4 text-[#4A6066]">Conduct concerns, SOS incident review, hospital escalations</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#0F2429]">safety@manitha-neeyam.in<br />+91 44-4800-1089</td>
+                    <td className="py-3 px-4 font-semibold text-red-700 tabular-nums">&lt; 30 min active SOS</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-bold text-indigo-800">Level 4</td>
+                    <td className="py-3 px-4 font-semibold text-[#0F2429]">Grievance &amp; DPDP Data Officer</td>
+                    <td className="py-3 px-4 text-[#4A6066]">Unresolved tickets, privacy/data erasure, regulatory notices</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#0F2429]">grievance@manitha-neeyam.in</td>
+                    <td className="py-3 px-4 font-semibold text-indigo-800 tabular-nums">Ack 48h · Close T+7d</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* SUB-TAB 4: ABOUT US & MISSION STATEMENT */}
+      {subTab === 'about' && (
+        <div className="space-y-4">
+          <section className="bg-gradient-to-br from-[#0F2429] to-[#0F766E] text-white rounded-2xl p-5 sm:p-7 space-y-3">
+            <div className="text-xs font-semibold text-teal-200 inline-flex items-center gap-1.5">
+              <HeartHandshake className="w-4 h-4" />
+              {pick({ en: 'About Manitha Neeyam', ta: 'மனித நேயம் பற்றி', hi: 'मनिद नेयम के बारे में' })}
+            </div>
+            <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-tight">
+              {pick({
+                en: '“Patient, Doctor, Medicine, and the Caring Buddy Beside the Bed.”',
+                ta: '“நோயாளி, மருத்துவர், மருந்து, அருகில் இருக்கும் உதவியாளர் — இவையே முழு நலம்.”',
+                hi: '“रोगी, चिकित्सक, औषधि और पास रहने वाला सच्चा सहायक — यही पूर्ण उपचार है।”',
+              })}
+            </h3>
+            <p className="text-xs sm:text-sm text-white/90 max-w-3xl leading-relaxed">
+              {pick({
+                en: 'Manitha Neeyam (meaning “Humanity & Compassion”) is a trusted healthcare companion, hospital navigation, and open medical-learning platform built for families, elders, caregivers, and medical students across India.',
+                ta: 'மனித நேயம் என்பது குடும்பத்தினர், முதியோர், பராமரிப்பாளர்கள் மற்றும் மருத்துவ மாணவர்களுக்கான நம்பகமான மருத்துவமனை வழிகாட்டுதல், உதவியாளர் பதிவு மற்றும் கல்வி தளமாகும்.',
+                hi: 'मनिद नेयम (अर्थात “मानवता और करुणा”) परिवारों, बुज़ुर्गों, देखभालकर्ताओं और मेडिकल छात्रों के लिए एक विश्वसनीय स्वास्थ्य सहायक, अस्पताल मार्गदर्शन और चिकित्सा शिक्षा मंच है।',
+              })}
+            </p>
+          </section>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <article className="bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-2.5">
+              <div className="w-10 h-10 rounded-xl bg-[#E6F4F3] text-[#0F766E] flex items-center justify-center">
+                <Target className="w-5 h-5" />
+              </div>
+              <h4 className="font-display text-base font-bold text-[#0F2429]">
+                {pick({ en: 'Our Mission Statement', ta: 'எங்கள் நோக்கம் (Mission)', hi: 'हमारा मिशन' })}
+              </h4>
+              <p className="text-xs sm:text-sm text-[#4A6066] leading-relaxed">
+                {pick({
+                  en: 'To ensure no patient walks through a hospital alone — pairing verified, compassionate human attenders with clear trilingual health literacy (Tamil, English, Hindi), transparent insurance/TPA decoding, and safe digital recovery tracking.',
+                  ta: 'எந்த ஒரு நோயாளியும் மருத்துவமனையில் தனியாக இருக்கக் கூடாது — சரிபார்க்கப்பட்ட கருணையான உதவியாளர்கள், மூன்று மொழி ஆரோக்கிய அறிவு, வெளிப்படையான காப்பீட்டு விளக்கம் மற்றும் பாதுகாப்பான நல மீட்பு கண்காணிப்பு ஆகியவற்றை இணைப்பதே எங்கள் நோக்கம்.',
+                  hi: 'यह सुनिश्चित करना कि कोई भी रोगी अस्पताल में अकेला न रहे — सत्यापित और करुणामय अटेंडरों को तीन भाषाओं में स्पष्ट स्वास्थ्य ज्ञान, पारदर्शी बीमा/TPA समझ और सुरक्षित रिकवरी ट्रैकिंग के साथ जोड़ना।',
+                })}
+              </p>
+            </article>
+
+            <article className="bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-2.5">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center">
+                <Compass className="w-5 h-5" />
+              </div>
+              <h4 className="font-display text-base font-bold text-[#0F2429]">
+                {pick({ en: 'Our Vision', ta: 'எங்கள் தொலைநோக்கு (Vision)', hi: 'हमारा दृष्टिकोण (Vision)' })}
+              </h4>
+              <p className="text-xs sm:text-sm text-[#4A6066] leading-relaxed">
+                {pick({
+                  en: 'Inspired by Thirukkural #950, we envision an India where families feel calm at 2 AM during a hospital stay, seniors live with dignity, and future doctors learn clinical reasoning openly across modern medicine and holistic care.',
+                  ta: 'திருக்குறள் 950 வழியில், குடும்பத்தினர் இரவு நேர மருத்துவமனை அச்சமின்றி நிம்மதியாக இருக்கவும், முதியோர் கண்ணியத்துடன் வாழவும், மாணவர்கள் மருத்துவ அறிவை அனைவருக்கும் எளிமையாக கற்கவும் உதவும் இந்தியாவை உருவாக்குவதே எங்கள் கனவு.',
+                  hi: 'तिरुक्कुरल 950 से प्रेरित होकर, हम ऐसे भारत की कल्पना करते हैं जहाँ परिवार आपातकालीन अस्पताल यात्रा में शांत महसूस करें, बुज़ुर्ग सम्मान से रहें और छात्र आधुनिक व समग्र चिकित्सा को सरलता से सीख सकें।',
+                })}
+              </p>
+            </article>
+          </div>
+
+          <section className="bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-3">
+            <h4 className="font-display text-sm font-bold text-[#0F2429]">
+              {pick({ en: 'Core Values & Care Charter', ta: 'அடிப்படை மதிப்புகள்', hi: 'हमारे मूल मूल्य' })}
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              {[
+                { title: '1. Dignity First', body: 'Every elder and patient is escorted with patience, privacy, and warm human respect.' },
+                { title: '2. Zero-Guesswork Clarity', body: 'Plain-language Tamil, English & Hindi explanations for labs, vitals, bills, and TPAs.' },
+                { title: '3. Strict Clinical Safety', body: 'Non-clinical attenders never inject or alter doses; severe red flags always route to 108/112.' },
+                { title: '4. Open Medical Learning', body: 'Free, structured references linking textbooks, PubMed, Shodhganga, devices, and physiology.' },
+              ].map((val) => (
+                <div key={val.title} className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3.5 space-y-1">
+                  <div className="font-bold text-[#0F766E]">{val.title}</div>
+                  <p className="text-[#4A6066] leading-relaxed">{val.body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       )}
 

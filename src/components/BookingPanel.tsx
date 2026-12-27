@@ -452,7 +452,7 @@ export function BookingPanel({
             >
               <option value="upi">UPI (GPay / PhonePe)</option>
               <option value="card">Debit / Credit Card</option>
-              <option value="wallet">Manithaneeyam Wallet</option>
+              <option value="wallet">Manitha Neeyam Wallet</option>
               <option value="cash">Cash after visit</option>
             </select>
           </div>

@@ -233,7 +233,7 @@ export function AbhaRecordsView({
       timestamp: new Date().toISOString(),
       meta: {
         profile: ['https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle'],
-        note: 'ABDM-structured summary exported from Manithaneeyam',
+        note: 'ABDM-structured summary exported from Manitha Neeyam',
       },
       patient: {
         name: patientName,
@@ -266,7 +266,7 @@ export function AbhaRecordsView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `manithaneeyam-abha-bundle-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `manitha-neeyam-abha-bundle-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     onNotify('ABDM-structured JSON health summary downloaded.');

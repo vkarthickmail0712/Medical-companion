@@ -89,7 +89,7 @@ export function ArchitectureQaMatrixView() {
               Strategic Readiness Quadrant (Batch 1: 400 Cases Across 4 Personas)
             </h2>
             <p className="text-xs text-[#4A6066] mt-0.5 max-w-3xl">
-              Plots key Manithaneeyam capabilities across <strong>Implementation Readiness (X)</strong> vs <strong>Clinical, Safety &amp; Business Impact (Y)</strong> — clearly highlighting Leaders (top-right) and Pre-Launch Critical Gates (top-left).
+              Plots key Manitha Neeyam capabilities across <strong>Implementation Readiness (X)</strong> vs <strong>Clinical, Safety &amp; Business Impact (Y)</strong> — clearly highlighting Leaders (top-right) and Pre-Launch Critical Gates (top-left).
             </p>
           </div>
           <span className="text-xs font-bold text-[#0F766E] tabular-nums shrink-0">
@@ -162,7 +162,7 @@ export function ArchitectureQaMatrixView() {
                   }}
                 />
                 <Scatter
-                  name="Manithaneeyam Pillars"
+                  name="Manitha Neeyam Pillars"
                   data={QUADRANT_POINTS}
                   fill="#0F766E"
                   fillOpacity={0.85}
