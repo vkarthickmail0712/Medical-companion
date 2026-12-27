@@ -92,11 +92,18 @@ const APP_SHORTCUTS: NavShortcut[] = [
     keywords: ['faq', 'query', 'ticket', 'support', 'email', 'social', 'instagram', 'youtube', 'help', 'உதவி', 'सहायता'],
   },
   {
-    id: 'sc-qa',
-    label: { en: 'QA & Architecture Matrix', ta: 'QA அறிக்கை', hi: 'QA मैट्रिक्स' },
+    id: 'sc-offers',
+    label: { en: 'Offers & Coupons', ta: 'சலுகைகள் & கூப்பன்கள்', hi: 'ऑफ़र व कूपन' },
     tab: 'hospitals',
-    careSubTab: 'qa_matrix',
-    keywords: ['qa', 'test', 'architecture', 'matrix', 'admin', 'dpdp'],
+    careSubTab: 'offers',
+    keywords: ['offer', 'coupon', 'discount', 'promo', 'code', 'bundle', 'சலுகை', 'ऑफ़र', 'कूपन'],
+  },
+  {
+    id: 'sc-updates',
+    label: { en: 'Data Updates (10-min)', ta: 'தகவல் புதுப்பிப்பு', hi: 'डेटा अपडेट (10-मिनट)' },
+    tab: 'hospitals',
+    careSubTab: 'updates',
+    keywords: ['update', 'refresh', 'sync', 'trend', 'latest', 'புதுப்பிப்பு', 'अपडेट'],
   },
 ];
 

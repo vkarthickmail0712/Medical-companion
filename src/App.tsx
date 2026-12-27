@@ -42,11 +42,13 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveTrackingView } from './components/LiveTrackingView';
 import { ProfileView } from './components/ProfileView';
 import { RecoveryHub } from './components/recovery/RecoveryHub';
+import { CorporateHeaderMenu, type SupportJumpTab } from './components/shared/CorporateHeaderMenu';
 import { PersonaJourneyBar } from './components/shared/PersonaJourneyBar';
 import { SevaBuddyBot } from './components/shared/SevaBuddyBot';
 import { ThirukkuralBanner } from './components/shared/ThirukkuralBanner';
 import { WorkflowStepper } from './components/shared/WorkflowStepper';
 import { LanguageProvider, LanguageSwitcher, useLanguage } from './i18n/LanguageContext';
+import { DataFreshnessBar, DataUpdateEngineProvider } from './lib/dataUpdateEngine';
 import {
   DEFAULT_PATIENT_PROFILE,
   HOSPITALS,
@@ -135,6 +137,7 @@ function AppShell() {
   const [user, setUser] = useState<User | null>(null);
   const [tab, setTab] = useState<ActiveTab>('book');
   const [careHubSubTab, setCareHubSubTab] = useState<CareHubSubTab>('directory');
+  const [supportSubTab, setSupportSubTab] = useState<SupportJumpTab>('faqs');
   const [companions, setCompanions] = useState<CompanionProfile[]>(INITIAL_COMPANIONS);
   const [companionOnline, setCompanionOnline] = useState(true);
   const [profile, setProfile] = useState<PatientProfile>(() => {
@@ -1275,28 +1278,13 @@ function AppShell() {
             Manitha Neeyam
           </button>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-            {([
-              ['book', t('nav_book')],
-              ['hospitals', t('nav_hospitals')],
-              ['recovery', t('nav_recovery')],
-              ['records', t('nav_records')],
-              ['track', t('nav_track')],
-            ] as const).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
-                  tab === key
-                    ? 'border-[#0F766E] text-[#0F2429] font-semibold'
-                    : 'border-transparent text-[#4A6066] hover:text-[#0F2429]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          <CorporateHeaderMenu
+            onSelect={(target) => {
+              if (target.careSubTab) setCareHubSubTab(target.careSubTab);
+              if (target.supportSubTab) setSupportSubTab(target.supportSubTab);
+              setTab(target.tab);
+            }}
+          />
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <LanguageSwitcher compact />
@@ -1413,6 +1401,17 @@ function AppShell() {
                 <button
                   type="button"
                   onClick={() => {
+                    setCareHubSubTab('offers');
+                    setTab('hospitals');
+                  }}
+                  className="min-h-[42px] px-4 rounded-xl border border-amber-300 hover:border-amber-500 bg-[#FFFBEB] text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  Offers &amp; Coupons
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSupportSubTab('faqs');
                     setCareHubSubTab('support');
                     setTab('hospitals');
                   }}
@@ -1432,6 +1431,14 @@ function AppShell() {
                 )}
               </div>
             </div>
+
+            {/* 10-Minute Periodic Data Freshness Bar */}
+            <DataFreshnessBar
+              onOpenSyncCenter={() => {
+                setCareHubSubTab('updates');
+                setTab('hospitals');
+              }}
+            />
 
             {/* Running 3-Language Thirukkural Inspiration Slider (Helping Buddy for Patients) */}
             <ThirukkuralBanner />
@@ -1551,12 +1558,22 @@ function AppShell() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCareHubSubTab('qa_matrix');
+                          setCareHubSubTab('offers');
+                          setTab('hospitals');
+                        }}
+                        className="text-amber-800 font-semibold hover:underline"
+                      >
+                        Offers &amp; Coupons
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCareHubSubTab('updates');
                           setTab('hospitals');
                         }}
                         className="text-[#0F766E] font-medium hover:underline"
                       >
-                        QA &amp; Architecture
+                        Data Updates (10-min)
                       </button>
                       <button
                         type="button"
@@ -1708,6 +1725,7 @@ function AppShell() {
         {tab === 'hospitals' && (
           <CareHubView
             subTab={careHubSubTab}
+            supportSubTab={supportSubTab}
             onChangeSubTab={setCareHubSubTab}
             onBookHospital={(hospital) => {
               setDraft((prev) => ({ ...prev, hospitalName: hospital.name }));
@@ -2036,7 +2054,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <LanguageProvider>
-        <AppShell />
+        <DataUpdateEngineProvider>
+          <AppShell />
+        </DataUpdateEngineProvider>
       </LanguageProvider>
     </ErrorBoundary>
   );

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -236,12 +236,18 @@ const SOCIAL_HANDLES = [
 ];
 
 interface HelpSupportHubViewProps {
+  initialSubTab?: SupportTab;
   onNotify?: (msg: string, tone?: 'ok' | 'alert') => void;
 }
 
-export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
+export function HelpSupportHubView({ initialSubTab = 'faqs', onNotify }: HelpSupportHubViewProps) {
   const { lang, pick } = useLanguage();
-  const [subTab, setSubTab] = useState<SupportTab>('faqs');
+  const [subTab, setSubTab] = useState<SupportTab>(initialSubTab);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
   const [faqQuery, setFaqQuery] = useState('');
   const [faqCat, setFaqCat] = useState<string>('All');
   const [openFaqId, setOpenFaqId] = useState<string>(FAQ_ITEMS[0].id);
@@ -823,6 +829,79 @@ export function HelpSupportHubView({ onNotify }: HelpSupportHubViewProps) {
                   <div className="font-bold text-[#0F766E]">{val.title}</div>
                   <p className="text-[#4A6066] leading-relaxed">{val.body}</p>
                 </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Impact Statistics (Platform Capacity & Benchmark Metrics) */}
+          <section className="bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-display text-sm font-bold text-[#0F2429]">
+                Platform Readiness &amp; Coverage Statistics
+              </h4>
+              <span className="text-[11px] text-[#4A6066]">Indexed catalogue &amp; pilot benchmark metrics</span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              {[
+                { value: '27+', label: 'Chennai Hospitals', sub: 'Escort & desk mapped' },
+                { value: '30+', label: 'Disease Patterns', sub: 'India & state seasonal' },
+                { value: '58+', label: 'Books, Portals & Theses', sub: 'MBBS to PhD level' },
+                { value: '14', label: 'Medical Devices', sub: 'Physics & buy guides' },
+                { value: '14', label: 'AYUSH Centers', sub: 'Siddha, Ayurveda & Unani' },
+                { value: '3', label: 'Languages Live', sub: 'EN · தமிழ் · हिन्दी' },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3.5 text-center space-y-0.5">
+                  <div className="font-display text-2xl font-extrabold text-[#0F766E] tabular-nums">{stat.value}</div>
+                  <div className="text-[11px] font-bold text-[#0F2429]">{stat.label}</div>
+                  <div className="text-[10px] text-[#4A6066]">{stat.sub}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Illustrative Care & Learning Success Stories */}
+          <section className="bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-display text-sm font-bold text-[#0F2429]">
+                Care &amp; Learning Success Stories
+              </h4>
+              <span className="text-[11px] text-[#4A6066]">Representative pilot scenarios (illustrative stories)</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {[
+                {
+                  tag: 'Elder Escort · Adyar',
+                  headline: 'Zero-stress morning dialysis & cardiology follow-up for a 74-year-old parent',
+                  story: 'Working in Bengaluru, Arjun booked a verified attender for his mother’s fasting labs and ECG review. OTP check-in, live updates, and clear bill photos gave his family total calm throughout the 5-hour visit.',
+                  outcome: 'Outcome: Safe wheelchair transfer + complete lab summary sent before noon',
+                },
+                {
+                  tag: 'Cashless TPA · OMR IT Corridor',
+                  headline: 'Smooth discharge & pre-auth checklist with corporate GMC policy',
+                  story: 'Using the Policy Decode & IT TPA matrix, Kavitha prepared her Medi Assist pre-auth documents in advance. The hospital desk escort kept receipts organized and cut waiting confusion significantly.',
+                  outcome: 'Outcome: Zero missing itemized bills during discharge clearance',
+                },
+                {
+                  tag: 'Post-Op Recovery · Anna Nagar',
+                  headline: '7-day home recovery checklist helped a family track vitals accurately',
+                  story: 'After knee replacement discharge, Meenakshi’s daughter used the Recovery Hub and Vitals Measurement Techniques guide to avoid cuff errors and spot rising evening fever early for her surgeon.',
+                  outcome: 'Outcome: Clean vitals log shared directly at Day-7 review',
+                },
+                {
+                  tag: 'Medical Education · MBBS & MD',
+                  headline: 'One open desk connecting symptom inference, devices & Shodhganga theses',
+                  story: 'Final-year students paired the Body Tests Decoder with the Symptom Inference & Vitals Matrix to prepare viva questions on dengue confounders, pulse oximetry pleth waves, and ECG workflows.',
+                  outcome: 'Outcome: Faster clinical recall across Tamil, English & Hindi explanations',
+                },
+              ].map((s) => (
+                <article key={s.headline} className="rounded-xl bg-[#F6FAFA] border border-[#DAE6E6] p-4 space-y-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-[#0F766E]">{s.tag}</div>
+                  <h5 className="font-display text-sm font-bold text-[#0F2429] leading-snug">{s.headline}</h5>
+                  <p className="text-xs text-[#4A6066] leading-relaxed">{s.story}</p>
+                  <div className="text-[11px] font-semibold text-[#0F2429] pt-1.5 border-t border-[#EEF4F4]">
+                    {s.outcome}
+                  </div>
+                </article>
               ))}
             </div>
           </section>

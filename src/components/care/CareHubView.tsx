@@ -5,8 +5,8 @@ import {
   BookOpen,
   Building2,
   Calendar,
-  Compass,
   Crown,
+  Database,
   GraduationCap,
   HelpCircle,
   Landmark,
@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Stethoscope,
+  Tag,
   TrendingUp,
   Utensils,
 } from 'lucide-react';
@@ -23,11 +24,12 @@ import type { CareDepartment } from '../../data/careEcosystem';
 import type { HospitalPlace, ServiceType } from '../../types';
 import { HospitalsDirectory } from '../HospitalsDirectory';
 import { AmbulancesDirectoryView } from './AmbulancesDirectoryView';
-import { ArchitectureQaMatrixView } from './ArchitectureQaMatrixView';
 import { AyushAndHealingView } from './AyushAndHealingView';
 import { BodyAnatomyPhysiologyView } from './BodyAnatomyPhysiologyView';
 import { CampsCalendarView } from './CampsCalendarView';
 import { CareAssistantChat } from './CareAssistantChat';
+import { DataFreshnessBar } from '../../lib/dataUpdateEngine';
+import { DataUpdatesCenterView } from './DataUpdatesCenterView';
 import { DepartmentExplorer } from './DepartmentExplorer';
 import { DietAdvisorTracker } from './DietAdvisorTracker';
 import { DiseasePatternsView } from './DiseasePatternsView';
@@ -37,6 +39,7 @@ import { HospitalGuideView } from './HospitalGuideView';
 import { InsuranceDecoderView } from './InsuranceDecoderView';
 import { MedicalLibraryView } from './MedicalLibraryView';
 import { MembershipCardsView } from './MembershipCardsView';
+import { OffersAndCouponsView } from './OffersAndCouponsView';
 import { PharmacyAndDoctorsView } from './PharmacyAndDoctorsView';
 import { WellnessToolsView } from './WellnessToolsView';
 
@@ -55,13 +58,71 @@ export type CareHubSubTab =
   | 'wellness'
   | 'library'
   | 'ayush'
-  | 'qa_matrix'
   | 'chat'
   | 'support'
+  | 'offers'
+  | 'updates'
   | 'memberships';
+
+const HUB_CLUSTERS: Array<{
+  id: string;
+  label: string;
+  items: ReadonlyArray<readonly [CareHubSubTab, string, typeof Building2]>;
+}> = [
+  {
+    id: 'care',
+    label: 'Care & Hospitals',
+    items: [
+      ['directory', 'Chennai Hospitals (27)', Building2],
+      ['shop', 'Symptoms & Med Shop', ShoppingBag],
+      ['ambulances', 'TN Ambulances (108)', Ambulance],
+      ['offers', 'Offers & Coupons', Tag],
+      ['memberships', 'Memberships & Passes', Crown],
+    ],
+  },
+  {
+    id: 'clinical',
+    label: 'Clinical & Wellness',
+    items: [
+      ['anatomy', 'Body Anatomy & Physiology', Stethoscope],
+      ['patterns', 'Disease Patterns (Top 30)', TrendingUp],
+      ['wellness', 'BMI & Vaccines (0–70+)', Activity],
+      ['diet', 'Diet Advisor & Tracker', Utensils],
+      ['ayush', 'AYUSH & Holistic Care', Leaf],
+      ['camps', 'Camps Calendar', Calendar],
+    ],
+  },
+  {
+    id: 'policy',
+    label: 'Insurance & Schemes',
+    items: [
+      ['insurers', 'Policy Decode & IT TPAs', ShieldCheck],
+      ['schemes', 'Govt Schemes (16)', Landmark],
+      ['guide', 'Hospital Guide & Labs', BookOpen],
+    ],
+  },
+  {
+    id: 'academy',
+    label: 'Academy & Research',
+    items: [
+      ['library', 'Study & Research Hub', GraduationCap],
+      ['departments', 'Dept Mind Map & Tree', Network],
+      ['chat', 'AI Physio & Care Chat', MessageSquare],
+    ],
+  },
+  {
+    id: 'company',
+    label: 'Support & Sync',
+    items: [
+      ['support', 'FAQs, About & Escalation', HelpCircle],
+      ['updates', 'Data Updates (10-min)', Database],
+    ],
+  },
+];
 
 interface CareHubViewProps {
   subTab: CareHubSubTab;
+  supportSubTab?: 'faqs' | 'query' | 'write' | 'about' | 'social';
   onChangeSubTab: (next: CareHubSubTab) => void;
   onBookHospital: (hospital: HospitalPlace) => void;
   onRequestFacility: (addonId?: string) => void;
@@ -73,6 +134,7 @@ interface CareHubViewProps {
 
 export function CareHubView({
   subTab,
+  supportSubTab = 'faqs',
   onChangeSubTab,
   onBookHospital,
   onRequestFacility,
@@ -84,44 +146,52 @@ export function CareHubView({
   const [chatDept, setChatDept] = useState<CareDepartment | null>(null);
   const [chatPrompt, setChatPrompt] = useState('');
 
+  const activeCluster =
+    HUB_CLUSTERS.find((c) => c.items.some(([k]) => k === subTab)) ?? HUB_CLUSTERS[0];
+
   return (
-    <div className="space-y-5">
-      {/* Unified Care Hub Sub-Navigation (ordered Start-to-End by patient journey) */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {([
-          ['shop', 'Symptoms, Doctors & Med Shop', ShoppingBag],
-          ['anatomy', 'Body Anatomy & Physiology', Stethoscope],
-          ['patterns', 'Disease Patterns (Top 30)', TrendingUp],
-          ['directory', 'Chennai Hospitals (27)', Building2],
-          ['departments', 'Dept Mind Map & Tree', Network],
-          ['guide', 'Hospital Guide & Labs', BookOpen],
-          ['camps', 'Camps Calendar', Calendar],
-          ['insurers', 'Top 20 Insurers', ShieldCheck],
-          ['schemes', 'Govt Schemes (16)', Landmark],
-          ['ambulances', 'TN Ambulances', Ambulance],
-          ['diet', 'Diet Advisor & Tracker', Utensils],
-          ['wellness', 'BMI & Vaccines', Activity],
-          ['library', 'Study & Research Hub', GraduationCap],
-          ['ayush', 'AYUSH & Holistic Care', Leaf],
-          ['qa_matrix', 'QA & Architecture Matrix', Compass],
-          ['chat', 'AI Physio & Care Chat', MessageSquare],
-          ['support', 'FAQs, Queries & Support', HelpCircle],
-          ['memberships', 'Memberships & Passes', Crown],
-        ] as const).map(([key, label, Icon]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onChangeSubTab(key)}
-            className={`min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
-              subTab === key
-                ? 'bg-[#0F2429] text-white border-[#0F2429]'
-                : 'bg-white text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
-          </button>
-        ))}
+    <div className="space-y-4">
+      {/* Data Freshness Engine Strip (10-minute periodic trend refresh) */}
+      <DataFreshnessBar onOpenSyncCenter={() => onChangeSubTab('updates')} />
+
+      {/* Formal Corporate Clustered Sub-Navigation */}
+      <div className="bg-white border border-[#DAE6E6] rounded-2xl p-3 space-y-2.5">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 border-b border-[#EEF4F4]">
+          {HUB_CLUSTERS.map((cluster) => {
+            const isActiveCluster = cluster.id === activeCluster.id;
+            return (
+              <button
+                key={cluster.id}
+                type="button"
+                onClick={() => onChangeSubTab(cluster.items[0][0])}
+                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  isActiveCluster
+                    ? 'bg-[#0F766E] text-white'
+                    : 'bg-[#F6FAFA] text-[#4A6066] hover:text-[#0F2429]'
+                }`}
+              >
+                {cluster.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {activeCluster.items.map(([key, label, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onChangeSubTab(key)}
+              className={`min-h-[36px] px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
+                subTab === key
+                  ? 'bg-[#0F2429] text-white border-[#0F2429]'
+                  : 'bg-[#F6FAFA] text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {subTab === 'shop' && (
@@ -245,8 +315,6 @@ export function CareHubView({
         />
       )}
 
-      {subTab === 'qa_matrix' && <ArchitectureQaMatrixView />}
-
       {subTab === 'chat' && (
         <CareAssistantChat
           initialDepartment={chatDept}
@@ -256,7 +324,21 @@ export function CareHubView({
         />
       )}
 
-      {subTab === 'support' && <HelpSupportHubView onNotify={onNotify} />}
+      {subTab === 'support' && <HelpSupportHubView initialSubTab={supportSubTab} onNotify={onNotify} />}
+
+      {subTab === 'offers' && (
+        <OffersAndCouponsView
+          onNotify={onNotify}
+          onBookWithOffer={(note) => {
+            onBookPhysioHome();
+            onNotify(note);
+          }}
+        />
+      )}
+
+      {subTab === 'updates' && (
+        <DataUpdatesCenterView onOpenDomainTab={(next) => onChangeSubTab(next)} />
+      )}
 
       {subTab === 'memberships' && (
         <MembershipCardsView
