@@ -259,6 +259,16 @@ export function CampsCalendarView({
             ))}
           </select>
         </div>
+
+        {/* Camps Newsletter Signup */}
+        <div className="rounded-xl bg-[#F0FDFA] border border-teal-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="text-[#0F2429]">
+            <strong className="text-[#0F766E]">Free Camps Newsletter:</strong> Get weekly Chennai screening camp dates, blood donation drives &amp; seasonal precautions.
+          </div>
+          <span className="text-[11px] font-semibold text-[#0F766E] shrink-0">
+            Subscribe anytime in the page footer below ↓
+          </span>
+        </div>
       </div>
 
       {viewMode === 'calendar' ? (

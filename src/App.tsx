@@ -42,7 +42,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveTrackingView } from './components/LiveTrackingView';
 import { ProfileView } from './components/ProfileView';
 import { RecoveryHub } from './components/recovery/RecoveryHub';
+import { type DecodeSubTab } from './components/care/DecodeHubView';
+import heroCareImg from './assets/images/manitha_hero_care_1798390325408.jpg';
+import { CorporateFooter } from './components/shared/CorporateFooter';
 import { CorporateHeaderMenu, type SupportJumpTab } from './components/shared/CorporateHeaderMenu';
+import { FloatingQuickDock } from './components/shared/FloatingQuickDock';
 import { PersonaJourneyBar } from './components/shared/PersonaJourneyBar';
 import { SevaBuddyBot } from './components/shared/SevaBuddyBot';
 import { ThirukkuralBanner } from './components/shared/ThirukkuralBanner';
@@ -138,6 +142,7 @@ function AppShell() {
   const [tab, setTab] = useState<ActiveTab>('book');
   const [careHubSubTab, setCareHubSubTab] = useState<CareHubSubTab>('directory');
   const [supportSubTab, setSupportSubTab] = useState<SupportJumpTab>('faqs');
+  const [decodeSubTab, setDecodeSubTab] = useState<DecodeSubTab>('symptoms_decode');
   const [companions, setCompanions] = useState<CompanionProfile[]>(INITIAL_COMPANIONS);
   const [companionOnline, setCompanionOnline] = useState(true);
   const [profile, setProfile] = useState<PatientProfile>(() => {
@@ -1282,6 +1287,7 @@ function AppShell() {
             onSelect={(target) => {
               if (target.careSubTab) setCareHubSubTab(target.careSubTab);
               if (target.supportSubTab) setSupportSubTab(target.supportSubTab);
+              if (target.decodeSubTab) setDecodeSubTab(target.decodeSubTab);
               setTab(target.tab);
             }}
           />
@@ -1347,88 +1353,110 @@ function AppShell() {
 
         {tab === 'book' && (
           <div className="space-y-6">
-            {/* Concise calm intro header */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2429] tracking-tight text-balance">
-                  Trusted hospital attenders, ready when family cannot be there
-                </h1>
-                <p className="text-sm text-[#4A6066] mt-1 max-w-2xl">
-                  Book verified companions for outpatient visits, bedside sitting, blood/X-ray/urine tests, TPA insurance desks, medicines, and daily or weekly home care.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCareHubSubTab('patterns');
-                    setTab('hospitals');
-                  }}
-                  className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  India &amp; State Disease Patterns (Top 30)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCareHubSubTab('library');
-                    setTab('hospitals');
-                  }}
-                  className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  Study &amp; Research Hub (Global / India / State)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCareHubSubTab('ayush');
-                    setTab('hospitals');
-                  }}
-                  className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  AYUSH &amp; Holistic Care
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCareHubSubTab('anatomy');
-                    setTab('hospitals');
-                  }}
-                  className="min-h-[42px] px-4 rounded-xl border border-[#0F766E]/40 hover:border-[#0F766E] bg-[#E6F4F3] text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  Body Anatomy &amp; Physiology
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCareHubSubTab('offers');
-                    setTab('hospitals');
-                  }}
-                  className="min-h-[42px] px-4 rounded-xl border border-amber-300 hover:border-amber-500 bg-[#FFFBEB] text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  Offers &amp; Coupons
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSupportSubTab('faqs');
-                    setCareHubSubTab('support');
-                    setTab('hospitals');
-                  }}
-                  className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  FAQs &amp; About Us
-                </button>
-                {activeBooking && activeBooking.status !== 'completed' && activeBooking.status !== 'cancelled' && (
+            {/* Editorial hero header with generated companion care illustration */}
+            <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <div>
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2429] tracking-tight text-balance">
+                    Trusted hospital attenders, ready when family cannot be there
+                  </h1>
+                  <p className="text-sm text-[#4A6066] mt-1.5 max-w-2xl leading-relaxed">
+                    Book verified companions for outpatient visits, bedside sitting, blood/X-ray/urine tests, TPA insurance desks, medicines, and daily or weekly home care.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setTab('track')}
-                    className="min-h-[42px] px-4 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100 text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
+                    onClick={() => {
+                      setCareHubSubTab('patterns');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
-                    <Navigation className="w-3.5 h-3.5" />
-                    Track active visit ({activeBooking.id})
+                    India &amp; State Disease Patterns (Top 30)
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('library');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    Study &amp; Research Hub
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('ayush');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    AYUSH &amp; Holistic Care
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('anatomy');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#0F766E]/40 hover:border-[#0F766E] bg-[#E6F4F3] text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    Body Anatomy &amp; Physiology
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDecodeSubTab('medicine_decode');
+                      setCareHubSubTab('decode');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#0F766E] bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    Decode Center (7 Tabs)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('offers');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-amber-300 hover:border-amber-500 bg-[#FFFBEB] text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    Offers, Coupons &amp; Plans
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSupportSubTab('reviews');
+                      setCareHubSubTab('support');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    FAQs, Reviews &amp; Mail Admin
+                  </button>
+                  {activeBooking && activeBooking.status !== 'completed' && activeBooking.status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      onClick={() => setTab('track')}
+                      className="min-h-[40px] px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100 text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
+                    >
+                      <Navigation className="w-3.5 h-3.5" />
+                      Track active visit ({activeBooking.id})
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl overflow-hidden border border-[#DAE6E6] bg-[#F6FAFA] aspect-[16/10]">
+                  <img
+                    src={heroCareImg}
+                    alt="Verified Manitha Neeyam hospital companion assisting an elderly parent calmly inside a modern hospital corridor"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
             </div>
 
@@ -1678,12 +1706,12 @@ function AppShell() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCareHubSubTab('memberships');
+                          setCareHubSubTab('offers');
                           setTab('hospitals');
                         }}
                         className="text-[#0F766E] font-medium hover:underline"
                       >
-                        Memberships
+                        Offers &amp; Plans
                       </button>
                     </div>
                     <div className="flex items-center gap-4">
@@ -1726,6 +1754,7 @@ function AppShell() {
           <CareHubView
             subTab={careHubSubTab}
             supportSubTab={supportSubTab}
+            decodeSubTab={decodeSubTab}
             onChangeSubTab={setCareHubSubTab}
             onBookHospital={(hospital) => {
               setDraft((prev) => ({ ...prev, hospitalName: hospital.name }));
@@ -2008,6 +2037,16 @@ function AppShell() {
         )}
       </main>
 
+      {/* Enterprise Corporate Footer with Mobile App Links, Camps Newsletter & Mail Admin */}
+      <CorporateFooter
+        onNavigate={(careSubTab, supTab) => {
+          if (supTab) setSupportSubTab(supTab);
+          setCareHubSubTab(careSubTab);
+          setTab('hospitals');
+        }}
+        onNotify={notify}
+      />
+
       {/* Mobile Bottom Navigation Bar (5 thumb-friendly tabs, compact <= 15% cap with top bar) */}
       <nav
         aria-label="Mobile navigation"
@@ -2038,6 +2077,15 @@ function AppShell() {
           })}
         </div>
       </nav>
+
+      {/* Desktop Floating Quick Access Dock */}
+      <FloatingQuickDock
+        onNavigate={(careSubTab, supTab) => {
+          if (supTab) setSupportSubTab(supTab);
+          setCareHubSubTab(careSubTab);
+          setTab('hospitals');
+        }}
+      />
 
       {/* Always-On Floating Trilingual Seva Buddy Bot */}
       <SevaBuddyBot

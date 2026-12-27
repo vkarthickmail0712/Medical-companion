@@ -99,6 +99,13 @@ const APP_SHORTCUTS: NavShortcut[] = [
     keywords: ['offer', 'coupon', 'discount', 'promo', 'code', 'bundle', 'சலுகை', 'ऑफ़र', 'कूपन'],
   },
   {
+    id: 'sc-decode',
+    label: { en: 'Decode Center (7 Tabs)', ta: 'Decode மையம்', hi: 'डिकोड केंद्र (7 टैब)' },
+    tab: 'hospitals',
+    careSubTab: 'decode',
+    keywords: ['decode', 'medicine', 'before food', 'after food', 'routine', 'purpose', 'timing', 'மருந்து', 'दवा'],
+  },
+  {
     id: 'sc-updates',
     label: { en: 'Data Updates (10-min)', ta: 'தகவல் புதுப்பிப்பு', hi: 'डेटा अपडेट (10-मिनट)' },
     tab: 'hospitals',

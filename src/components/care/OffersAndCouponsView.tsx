@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Calculator, CheckCircle2, Copy, ShieldCheck, Tag } from 'lucide-react';
+import { Calculator, CheckCircle2, Copy, Crown, ShieldCheck, Tag } from 'lucide-react';
 import { useDataUpdateEngine } from '../../lib/dataUpdateEngine';
+import { MembershipCardsView } from './MembershipCardsView';
 
 interface PromoCoupon {
   code: string;
@@ -97,6 +98,7 @@ interface OffersAndCouponsViewProps {
 
 export function OffersAndCouponsView({ onBookWithOffer, onNotify }: OffersAndCouponsViewProps) {
   const { snapshot, formatTime } = useDataUpdateEngine();
+  const [offersTab, setOffersTab] = useState<'coupons' | 'plans'>('coupons');
   const [category, setCategory] = useState<string>('All');
   const [baseAmount, setBaseAmount] = useState<number>(1200);
   const [appliedCode, setAppliedCode] = useState<string>('FIRSTCARE15');
@@ -145,37 +147,74 @@ export function OffersAndCouponsView({ onBookWithOffer, onNotify }: OffersAndCou
   return (
     <div className="space-y-5">
       {/* Header */}
-      <section className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="space-y-1 max-w-3xl">
-          <div className="text-xs font-semibold text-[#0F766E] inline-flex items-center gap-1.5">
-            <Tag className="w-4 h-4" />
-            Promotional Offers &amp; Service Coupons
+      <section className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div className="space-y-1 max-w-3xl">
+            <div className="text-xs font-semibold text-[#0F766E] inline-flex items-center gap-1.5">
+              <Tag className="w-4 h-4" />
+              Promotional Offers, Coupons &amp; Subscription Plans
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F2429]">
+              Save on Hospital Escorts, Senior Care, Bundles &amp; Membership Passes
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4A6066] leading-relaxed">
+              Apply instant promotional coupon codes OR choose a recurring family/senior subscription pass. Latest offer refresh: <strong className="text-[#0F2429] tabular-nums">{formatTime(snapshot.lastRefreshedAt)}</strong>.
+            </p>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F2429]">
-            Save on Verified Hospital Escorts, Senior Care &amp; Weekly Bundles
-          </h2>
-          <p className="text-xs sm:text-sm text-[#4A6066] leading-relaxed">
-            Transparent promotional codes for families, seniors (60+), IT employees using cashless TPAs, and post-operative recovery bundles. Latest offer refresh: <strong className="text-[#0F2429] tabular-nums">{formatTime(snapshot.lastRefreshedAt)}</strong>.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {categories.map((cat) => (
+          <div className="flex gap-1.5 bg-[#F6FAFA] p-1 rounded-xl border border-[#DAE6E6] self-start shrink-0">
             <button
-              key={cat}
               type="button"
-              onClick={() => setCategory(cat)}
-              className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold border transition-colors ${
-                category === cat
-                  ? 'bg-[#0F766E] text-white border-[#0F766E]'
-                  : 'bg-[#F6FAFA] text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'
+              onClick={() => setOffersTab('coupons')}
+              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+                offersTab === 'coupons' ? 'bg-[#0F766E] text-white' : 'text-[#4A6066] hover:text-[#0F2429]'
               }`}
             >
-              {cat}
+              <Tag className="w-3.5 h-3.5" />
+              Coupons &amp; Estimator
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setOffersTab('plans')}
+              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+                offersTab === 'plans' ? 'bg-[#0F766E] text-white' : 'text-[#4A6066] hover:text-[#0F2429]'
+              }`}
+            >
+              <Crown className="w-3.5 h-3.5" />
+              Subscription Plans
+            </button>
+          </div>
         </div>
+
+        {offersTab === 'coupons' && (
+          <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#EEF4F4]">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold border transition-colors ${
+                  category === cat
+                    ? 'bg-[#0F2429] text-white border-[#0F2429]'
+                    : 'bg-[#F6FAFA] text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
+
+      {offersTab === 'plans' ? (
+        <MembershipCardsView
+          onSelectPlanNotify={(plan, billing) =>
+            onNotify?.(`${plan.name} (${billing}) selected as your active care pass preview.`)
+          }
+          onBookWithPlan={() => onBookWithOffer?.('Ready to book with your selected subscription pass.')}
+        />
+      ) : (
+        <>
 
       {/* Interactive Coupon Estimator */}
       <section className="bg-gradient-to-br from-[#F0FDFA] to-white border border-teal-200 rounded-2xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
@@ -286,6 +325,8 @@ export function OffersAndCouponsView({ onBookWithOffer, onNotify }: OffersAndCou
           One promotional coupon applies per visit booking. Offers reflect illustrative launch pricing benchmarks and do not alter hospital bills or third-party pharmacy MRPs.
         </span>
       </div>
+        </>
+      )}
     </div>
   );
 }

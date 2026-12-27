@@ -5,7 +5,6 @@ import {
   BookOpen,
   Building2,
   Calendar,
-  Crown,
   Database,
   GraduationCap,
   HelpCircle,
@@ -30,6 +29,7 @@ import { CampsCalendarView } from './CampsCalendarView';
 import { CareAssistantChat } from './CareAssistantChat';
 import { DataFreshnessBar } from '../../lib/dataUpdateEngine';
 import { DataUpdatesCenterView } from './DataUpdatesCenterView';
+import { DecodeHubView, type DecodeSubTab } from './DecodeHubView';
 import { DepartmentExplorer } from './DepartmentExplorer';
 import { DietAdvisorTracker } from './DietAdvisorTracker';
 import { DiseasePatternsView } from './DiseasePatternsView';
@@ -42,6 +42,7 @@ import { MembershipCardsView } from './MembershipCardsView';
 import { OffersAndCouponsView } from './OffersAndCouponsView';
 import { PharmacyAndDoctorsView } from './PharmacyAndDoctorsView';
 import { WellnessToolsView } from './WellnessToolsView';
+import type { SupportJumpTab } from '../shared/CorporateHeaderMenu';
 
 export type CareHubSubTab =
   | 'directory'
@@ -60,6 +61,7 @@ export type CareHubSubTab =
   | 'ayush'
   | 'chat'
   | 'support'
+  | 'decode'
   | 'offers'
   | 'updates'
   | 'memberships';
@@ -76,14 +78,14 @@ const HUB_CLUSTERS: Array<{
       ['directory', 'Chennai Hospitals (27)', Building2],
       ['shop', 'Symptoms & Med Shop', ShoppingBag],
       ['ambulances', 'TN Ambulances (108)', Ambulance],
-      ['offers', 'Offers & Coupons', Tag],
-      ['memberships', 'Memberships & Passes', Crown],
+      ['offers', 'Offers, Coupons & Plans', Tag],
     ],
   },
   {
     id: 'clinical',
-    label: 'Clinical & Wellness',
+    label: 'Decode & Wellness',
     items: [
+      ['decode', 'Decode Center (7 Tabs)', Activity],
       ['anatomy', 'Body Anatomy & Physiology', Stethoscope],
       ['patterns', 'Disease Patterns (Top 30)', TrendingUp],
       ['wellness', 'BMI & Vaccines (0–70+)', Activity],
@@ -122,7 +124,8 @@ const HUB_CLUSTERS: Array<{
 
 interface CareHubViewProps {
   subTab: CareHubSubTab;
-  supportSubTab?: 'faqs' | 'query' | 'write' | 'about' | 'social';
+  supportSubTab?: SupportJumpTab;
+  decodeSubTab?: DecodeSubTab;
   onChangeSubTab: (next: CareHubSubTab) => void;
   onBookHospital: (hospital: HospitalPlace) => void;
   onRequestFacility: (addonId?: string) => void;
@@ -135,6 +138,7 @@ interface CareHubViewProps {
 export function CareHubView({
   subTab,
   supportSubTab = 'faqs',
+  decodeSubTab = 'symptoms_decode',
   onChangeSubTab,
   onBookHospital,
   onRequestFacility,
@@ -325,6 +329,17 @@ export function CareHubView({
       )}
 
       {subTab === 'support' && <HelpSupportHubView initialSubTab={supportSubTab} onNotify={onNotify} />}
+
+      {subTab === 'decode' && (
+        <DecodeHubView
+          initialSubTab={decodeSubTab}
+          onBookEscort={(note) => {
+            onBookDepartmentSupport('hospital_escort', ['report_collection']);
+            onNotify(note);
+          }}
+          onOpenSyncCenter={() => onChangeSubTab('updates')}
+        />
+      )}
 
       {subTab === 'offers' && (
         <OffersAndCouponsView

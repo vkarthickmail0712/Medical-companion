@@ -14,6 +14,7 @@ import {
   Share2,
   ShieldAlert,
   ShieldCheck,
+  Star,
   Target,
   Trash2,
   ExternalLink,
@@ -23,8 +24,46 @@ import {
 import { useLanguage, type LocalizedText } from '../../i18n/LanguageContext';
 
 const SUPPORT_QUERIES_KEY = 'manithaneeyam_support_queries_v1';
+const REVIEWS_KEY = 'manitha_neeyam_reviews_v1';
+const ADMIN_DIRECTOR_EMAIL = 'vkarthickmail0712@gmail.com';
 
-type SupportTab = 'faqs' | 'query' | 'write' | 'about' | 'social';
+type SupportTab = 'faqs' | 'query' | 'write' | 'about' | 'reviews' | 'social';
+
+interface UserReview {
+  id: string;
+  name: string;
+  role: 'Patient' | 'Family Caregiver' | 'Medical Student' | 'Hospital Desk';
+  rating: number;
+  comment: string;
+  date: string;
+}
+
+const SEEDED_REVIEWS: UserReview[] = [
+  {
+    id: 'rev-1',
+    name: 'Arjun R.',
+    role: 'Family Caregiver',
+    rating: 5,
+    comment: 'Booked an OPD escort for my father’s cardiology review. Clear OTP updates, bill photos, and zero confusion.',
+    date: 'Sample pilot review',
+  },
+  {
+    id: 'rev-2',
+    name: 'Dr. Kavitha S.',
+    role: 'Medical Student',
+    rating: 5,
+    comment: 'The Decode Center combining vitals ranges, lab decoding, medicine before/after food rules, and device physics is super practical.',
+    date: 'Sample pilot review',
+  },
+  {
+    id: 'rev-3',
+    name: 'Priya M.',
+    role: 'Patient',
+    rating: 4,
+    comment: 'Tamil, English & Hindi switcher helped my parents read Thirukkural and discharge instructions comfortably.',
+    date: 'Sample pilot review',
+  },
+];
 
 interface FaqItem {
   id: string;
@@ -260,6 +299,51 @@ export function HelpSupportHubView({ initialSubTab = 'faqs', onNotify }: HelpSup
   const [qSubject, setQSubject] = useState('');
   const [qMessage, setQMessage] = useState('');
 
+  // Reviews State
+  const [rName, setRName] = useState('');
+  const [rRole, setRRole] = useState<UserReview['role']>('Family Caregiver');
+  const [rRating, setRRating] = useState<number>(5);
+  const [rComment, setRComment] = useState('');
+  const [reviews, setReviews] = useState<UserReview[]>(() => {
+    try {
+      const raw = localStorage.getItem(REVIEWS_KEY);
+      return raw ? (JSON.parse(raw) as UserReview[]) : SEEDED_REVIEWS;
+    } catch {
+      return SEEDED_REVIEWS;
+    }
+  });
+
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rComment.trim()) {
+      onNotify?.('Please write a short feedback comment before submitting.', 'alert');
+      return;
+    }
+    const nextEntry: UserReview = {
+      id: `rev-${Date.now()}`,
+      name: rName.trim() || 'Community Member',
+      role: rRole,
+      rating: rRating,
+      comment: rComment.trim(),
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+    };
+    const next = [nextEntry, ...reviews];
+    setReviews(next);
+    try {
+      localStorage.setItem(REVIEWS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    setRName('');
+    setRComment('');
+    onNotify?.('Thank you! Your review has been posted.');
+  };
+
+  const avgRating = useMemo(() => {
+    if (!reviews.length) return '0.0';
+    return (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1);
+  }, [reviews]);
+
   const [queries, setQueries] = useState<SupportQuery[]>(() => {
     try {
       const raw = localStorage.getItem(SUPPORT_QUERIES_KEY);
@@ -362,7 +446,8 @@ export function HelpSupportHubView({ initialSubTab = 'faqs', onNotify }: HelpSup
     tabQuery: { en: `Create Query (${queries.length})`, ta: `கேள்வி பதிவு (${queries.length})`, hi: `प्रश्न दर्ज करें (${queries.length})` },
     tabWrite: { en: 'Contacts & Escalation', ta: 'தொடர்பு & மேல்முறையீடு', hi: 'संपर्क और एस्केलेशन' },
     tabAbout: { en: 'About Us & Mission', ta: 'எங்களை பற்றி & நோக்கம்', hi: 'हमारे बारे में व मिशन' },
-    tabSocial: { en: 'Social Handles', ta: 'சமூக ஊடகங்கள்', hi: 'सोशल हैंडल' },
+    tabReviews: { en: `Feedback & Reviews (${reviews.length})`, ta: `கருத்து & மதிப்பீடு (${reviews.length})`, hi: `प्रतिक्रिया व समीक्षा (${reviews.length})` },
+    tabSocial: { en: 'Social & Mail Admin', ta: 'சமூக ஊடகம் & நிர்வாகி', hi: 'सोशल व एडमिन मेल' },
   };
 
   return (
@@ -388,6 +473,7 @@ export function HelpSupportHubView({ initialSubTab = 'faqs', onNotify }: HelpSup
             ['query', pick(labels.tabQuery), MessageSquarePlus],
             ['write', pick(labels.tabWrite), Mail],
             ['about', pick(labels.tabAbout), HeartHandshake],
+            ['reviews', pick(labels.tabReviews), Star],
             ['social', pick(labels.tabSocial), Share2],
           ] as const).map(([key, label, Icon]) => (
             <button
@@ -908,38 +994,166 @@ export function HelpSupportHubView({ initialSubTab = 'faqs', onNotify }: HelpSup
         </div>
       )}
 
-      {/* SUB-TAB 4: SOCIAL HANDLES */}
-      {subTab === 'social' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {SOCIAL_HANDLES.map((soc) => (
-            <article key={soc.id} className="bg-white border border-[#DAE6E6] rounded-2xl p-4 flex flex-col justify-between gap-3">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${soc.tone}`}>
-                    {soc.platform}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => copyText(soc.handle, `${soc.platform} handle`)}
-                    className="text-[11px] font-semibold text-[#4A6066] hover:text-[#0F766E] inline-flex items-center gap-1"
-                  >
-                    <Copy className="w-3 h-3" /> Copy
-                  </button>
-                </div>
-                <div className="font-mono text-xs font-semibold text-[#0F2429]">{soc.handle}</div>
-                <p className="text-xs text-[#4A6066] leading-relaxed">{pick(soc.purpose)}</p>
-              </div>
-              <a
-                href={soc.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[#0F766E] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+      {/* SUB-TAB 5: FEEDBACK & REVIEWS */}
+      {subTab === 'reviews' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <form onSubmit={handleSubmitReview} className="lg:col-span-5 bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-3">
+            <h3 className="font-display text-base font-bold text-[#0F2429]">Share Your Feedback &amp; Rating</h3>
+            <p className="text-xs text-[#4A6066]">Help families and students know what worked well and what we should improve next.</p>
+            <div className="flex items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setRRating(n)}
+                  aria-label={`Rate ${n} star`}
+                  className="p-1.5 rounded-lg hover:bg-amber-50 transition-colors"
+                >
+                  <Star className={`w-6 h-6 ${n <= rRating ? 'fill-amber-400 text-amber-500' : 'text-slate-300'}`} />
+                </button>
+              ))}
+              <span className="text-xs font-bold text-[#0F2429] ml-1 tabular-nums">{rRating} / 5</span>
+            </div>
+            <label className="block text-xs font-medium text-[#0F2429] space-y-1">
+              Your Name (Optional)
+              <input
+                value={rName}
+                onChange={(e) => setRName(e.target.value)}
+                placeholder="e.g. Sundaram / Anitha"
+                className="w-full min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-normal"
+              />
+            </label>
+            <label className="block text-xs font-medium text-[#0F2429] space-y-1">
+              Your Role
+              <select
+                value={rRole}
+                onChange={(e) => setRRole(e.target.value as UserReview['role'])}
+                className="w-full min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-normal"
               >
-                Open {soc.platform}
-                <ExternalLink className="w-3.5 h-3.5" />
+                <option value="Patient">Patient</option>
+                <option value="Family Caregiver">Family Caregiver</option>
+                <option value="Medical Student">Medical Student</option>
+                <option value="Hospital Desk">Hospital Desk</option>
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-[#0F2429] space-y-1">
+              Review / Feedback *
+              <textarea
+                required
+                rows={4}
+                value={rComment}
+                onChange={(e) => setRComment(e.target.value)}
+                placeholder="Share your experience with attender booking, Decode Center, labs, TPAs, or suggestions..."
+                className="w-full p-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-normal resize-y"
+              />
+            </label>
+            <button
+              type="submit"
+              className="min-h-[42px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-2"
+            >
+              <Send className="w-3.5 h-3.5" /> Submit Review
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 flex items-center justify-between gap-4">
+              <div>
+                <div className="text-xs text-[#4A6066]">Average Community Rating</div>
+                <div className="font-display text-3xl font-extrabold text-[#0F2429] tabular-nums">{avgRating} / 5.0</div>
+              </div>
+              <div className="text-right text-xs text-[#4A6066] tabular-nums">
+                <div className="flex items-center justify-end gap-0.5 text-amber-500">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star key={n} className="w-4 h-4 fill-amber-400" />
+                  ))}
+                </div>
+                <div className="mt-1">{reviews.length} total reviews (includes sample pilot entries)</div>
+              </div>
+            </div>
+            <div className="space-y-2.5">
+              {reviews.map((rev) => (
+                <article key={rev.id} className="bg-white border border-[#DAE6E6] rounded-2xl p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-bold text-[#0F2429]">{rev.name}</span>
+                      <span className="text-[11px] text-[#0F766E] font-medium ml-2">{rev.role}</span>
+                    </div>
+                    <span className="text-[11px] font-bold text-amber-700 inline-flex items-center gap-0.5 tabular-nums">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> {rev.rating}.0
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#4A6066] leading-relaxed">{rev.comment}</p>
+                  <div className="text-[10px] text-[#4A6066]">{rev.date}</div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUB-TAB 6: SOCIAL HANDLES & MAIL DIRECTOR / ADMIN */}
+      {subTab === 'social' && (
+        <div className="space-y-4">
+          {/* Direct Mail to Admin / Director Card */}
+          <section className="bg-gradient-to-br from-[#0F2429] to-[#0F766E] text-white rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-teal-200">
+                Direct Escalation · Admin &amp; Director Desk
+              </div>
+              <h3 className="font-display text-lg font-extrabold">Write Directly to the Director / Admin</h3>
+              <p className="text-xs text-white/85 leading-relaxed">
+                For hospital partnerships, institutional student collaborations, urgent escalations, or platform feedback.
+              </p>
+              <div className="font-mono text-xs font-semibold text-teal-100 pt-0.5">{ADMIN_DIRECTOR_EMAIL}</div>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <a
+                href={`mailto:${ADMIN_DIRECTOR_EMAIL}?subject=Manitha%20Neeyam%20Director%20Inquiry`}
+                className="min-h-[42px] px-4 rounded-xl bg-white text-[#0F766E] hover:bg-teal-50 text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <Mail className="w-4 h-4" /> Mail Director / Admin
               </a>
-            </article>
-          ))}
+              <button
+                type="button"
+                onClick={() => copyText(ADMIN_DIRECTOR_EMAIL, 'Admin / Director Email')}
+                className="min-h-[42px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" /> Copy Email
+              </button>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {SOCIAL_HANDLES.map((soc) => (
+              <article key={soc.id} className="bg-white border border-[#DAE6E6] rounded-2xl p-4 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${soc.tone}`}>
+                      {soc.platform}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyText(soc.handle, `${soc.platform} handle`)}
+                      className="text-[11px] font-semibold text-[#4A6066] hover:text-[#0F766E] inline-flex items-center gap-1"
+                    >
+                      <Copy className="w-3 h-3" /> Copy
+                    </button>
+                  </div>
+                  <div className="font-mono text-xs font-semibold text-[#0F2429]">{soc.handle}</div>
+                  <p className="text-xs text-[#4A6066] leading-relaxed">{pick(soc.purpose)}</p>
+                </div>
+                <a
+                  href={soc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[38px] px-3.5 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[#0F766E] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  Open {soc.platform}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </article>
+            ))}
+          </div>
         </div>
       )}
 

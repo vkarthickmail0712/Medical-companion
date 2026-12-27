@@ -6,11 +6,13 @@ import {
   BookOpen,
   Building2,
   Calendar,
+  CalendarCheck2,
   ChevronDown,
   Cpu,
   Crown,
   Database,
   FileScan,
+  FlaskConical,
   GraduationCap,
   HeartHandshake,
   HeartPulse,
@@ -24,9 +26,11 @@ import {
   Navigation,
   Network,
   Phone,
+  Pill,
   Share2,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Stethoscope,
   Tag,
   TrendingUp,
@@ -34,9 +38,10 @@ import {
   X,
 } from 'lucide-react';
 import type { CareHubSubTab } from '../care/CareHubView';
+import type { DecodeSubTab } from '../care/DecodeHubView';
 
 export type NavAppTab = 'book' | 'hospitals' | 'recovery' | 'records' | 'track' | 'admin' | 'profile';
-export type SupportJumpTab = 'faqs' | 'query' | 'write' | 'about' | 'social';
+export type SupportJumpTab = 'faqs' | 'query' | 'write' | 'about' | 'reviews' | 'social';
 
 export interface MenuItemTarget {
   id: string;
@@ -45,6 +50,7 @@ export interface MenuItemTarget {
   tab: NavAppTab;
   careSubTab?: CareHubSubTab;
   supportSubTab?: SupportJumpTab;
+  decodeSubTab?: DecodeSubTab;
   icon: typeof Home;
 }
 
@@ -64,12 +70,25 @@ export const CORPORATE_MENU_CLUSTERS: CorporateCluster[] = [
       { id: 'cs-shop', label: 'Symptoms & Med Shop', description: 'Doctor lookup & medicine prep', tab: 'hospitals', careSubTab: 'shop', icon: ShoppingBag },
       { id: 'cs-track', label: 'Live Visit Tracker', description: 'Active OTP, map & updates', tab: 'track', icon: Navigation },
       { id: 'cs-amb', label: 'Ambulances & 108/112', description: 'TN emergency & transfer directory', tab: 'hospitals', careSubTab: 'ambulances', icon: Ambulance },
-      { id: 'cs-offers', label: 'Promotional Offers & Coupons', description: 'Save up to 20% on services', tab: 'hospitals', careSubTab: 'offers', icon: Tag },
+      { id: 'cs-offers', label: 'Offers, Coupons & Plans', description: 'Promo codes & subscription passes', tab: 'hospitals', careSubTab: 'offers', icon: Tag },
+    ],
+  },
+  {
+    id: 'decode',
+    label: 'Decode',
+    items: [
+      { id: 'dc-body', label: 'Body Functions', description: 'Organs, anatomy & physiology loops', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'body_functions', icon: Stethoscope },
+      { id: 'dc-dev', label: 'Device Functions', description: 'Physics, signal pipeline & buy links', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'device_functions', icon: Cpu },
+      { id: 'dc-rep', label: 'Test Reports', description: 'Decode blood, urine & lab panels', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'test_reports', icon: FlaskConical },
+      { id: 'dc-ds', label: 'Disease Symptoms', description: 'Top 30 seasonal patterns & alerts', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'disease_symptoms', icon: TrendingUp },
+      { id: 'dc-sd', label: 'Symptoms Decode', description: 'Inferences, vitals table & Gartner view', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'symptoms_decode', icon: Activity },
+      { id: 'dc-med', label: 'Medicine Purpose & Timing', description: 'Before/after food & safety rules', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'medicine_decode', icon: Pill },
+      { id: 'dc-rt', label: 'Disease Routine Advice', description: 'Daily morning-to-sleep care plans', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'disease_routine', icon: CalendarCheck2 },
     ],
   },
   {
     id: 'clinical',
-    label: 'Clinical & Wellness',
+    label: 'Wellness',
     items: [
       { id: 'cw-anat', label: 'Body Anatomy & Physiology', description: 'Interactive clickable organ atlas', tab: 'hospitals', careSubTab: 'anatomy', icon: Stethoscope },
       { id: 'cw-pat', label: 'Disease Patterns (Top 30)', description: 'India & state seasonal alerts', tab: 'hospitals', careSubTab: 'patterns', icon: TrendingUp },
@@ -81,7 +100,7 @@ export const CORPORATE_MENU_CLUSTERS: CorporateCluster[] = [
   },
   {
     id: 'insurance',
-    label: 'Insurance & Recovery',
+    label: 'Insurance',
     items: [
       { id: 'ir-pol', label: 'Policy Decode & IT TPAs', description: 'Benchmarks, GMC & cashless desks', tab: 'hospitals', careSubTab: 'insurers', icon: ShieldCheck },
       { id: 'ir-sch', label: 'Govt Schemes (16)', description: 'PM-JAY, CMCHIS, CGHS & offers', tab: 'hospitals', careSubTab: 'schemes', icon: Landmark },
@@ -93,10 +112,10 @@ export const CORPORATE_MENU_CLUSTERS: CorporateCluster[] = [
   },
   {
     id: 'academy',
-    label: 'Academy & Research',
+    label: 'Academy',
     items: [
       { id: 'ar-lib', label: 'Study & Research Library', description: 'Textbooks, portals & PhD theses', tab: 'hospitals', careSubTab: 'library', icon: GraduationCap },
-      { id: 'ar-inf', label: 'Symptom Inference & Vitals', description: 'Table matrix & Gartner report', tab: 'hospitals', careSubTab: 'library', icon: Cpu },
+      { id: 'ar-inf', label: 'Symptom Inference & Vitals', description: 'Table matrix & Gartner report', tab: 'hospitals', careSubTab: 'decode', decodeSubTab: 'symptoms_decode', icon: Cpu },
       { id: 'ar-dept', label: 'Dept Mind Map & Tree', description: 'Specialty routing & care pathways', tab: 'hospitals', careSubTab: 'departments', icon: Network },
       { id: 'ar-chat', label: 'AI Physio & Care Chat', description: 'Guided home mobility & dept Q&A', tab: 'hospitals', careSubTab: 'chat', icon: MessageSquare },
       { id: 'ar-sync', label: 'Data Sync & Trend Engine', description: '10-minute refresh monitor', tab: 'hospitals', careSubTab: 'updates', icon: Database },
@@ -104,13 +123,14 @@ export const CORPORATE_MENU_CLUSTERS: CorporateCluster[] = [
   },
   {
     id: 'company',
-    label: 'Company & Support',
+    label: 'Company',
     items: [
       { id: 'co-about', label: 'About Us, Stats & Stories', description: 'Mission, vision & impact', tab: 'hospitals', careSubTab: 'support', supportSubTab: 'about', icon: HeartHandshake },
       { id: 'co-faqs', label: 'FAQs & Help Center', description: 'Trilingual quick answers', tab: 'hospitals', careSubTab: 'support', supportSubTab: 'faqs', icon: HelpCircle },
       { id: 'co-query', label: 'Create Query / Ticket', description: 'Raise & track MNT tickets', tab: 'hospitals', careSubTab: 'support', supportSubTab: 'query', icon: MessageSquarePlus },
       { id: 'co-esc', label: 'Contacts & Escalation', description: '4-level SLA & DPO desk', tab: 'hospitals', careSubTab: 'support', supportSubTab: 'write', icon: Phone },
-      { id: 'co-soc', label: 'Social Handles & Community', description: 'YouTube, Insta, WA & Telegram', tab: 'hospitals', careSubTab: 'support', supportSubTab: 'social', icon: Share2 },
+      { id: 'co-rev', label: 'Feedback & Star Reviews', description: 'Share rating & read stories', tab: 'hospitals', careSubTab: 'support', supportSubTab: 'reviews', icon: Star },
+      { id: 'co-soc', label: 'Social Handles & Mail Admin', description: 'Community & Director contact', tab: 'hospitals', careSubTab: 'support', supportSubTab: 'social', icon: Share2 },
       { id: 'co-adm', label: 'Safety & Admin Governance', description: 'KYC & SOS operations desk', tab: 'admin', icon: Award },
     ],
   },
