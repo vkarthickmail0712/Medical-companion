@@ -47,6 +47,7 @@ import heroCareImg from './assets/images/manitha_hero_care_1798390325408.jpg';
 import { CorporateFooter } from './components/shared/CorporateFooter';
 import { CorporateHeaderMenu, type SupportJumpTab } from './components/shared/CorporateHeaderMenu';
 import { FloatingQuickDock } from './components/shared/FloatingQuickDock';
+import { HomepageStoryReel } from './components/shared/HomepageStoryReel';
 import { PersonaJourneyBar } from './components/shared/PersonaJourneyBar';
 import { SevaBuddyBot } from './components/shared/SevaBuddyBot';
 import { ThirukkuralBanner } from './components/shared/ThirukkuralBanner';
@@ -1419,6 +1420,16 @@ function AppShell() {
                   <button
                     type="button"
                     onClick={() => {
+                      setCareHubSubTab('calculator');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#0F766E]/40 hover:border-[#0F766E] bg-[#F0FDFA] text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    Cost &amp; 10 km Calculator
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       setCareHubSubTab('offers');
                       setTab('hospitals');
                     }}
@@ -1465,6 +1476,18 @@ function AppShell() {
               onOpenSyncCenter={() => {
                 setCareHubSubTab('updates');
                 setTab('hospitals');
+              }}
+            />
+
+            {/* Interactive Story Reel Slideshow (above Thirukkural banner) */}
+            <HomepageStoryReel
+              onNavigate={(careSubTab, supTab) => {
+                if (supTab) setSupportSubTab(supTab);
+                setCareHubSubTab(careSubTab);
+                setTab('hospitals');
+              }}
+              onStartBooking={() => {
+                document.getElementById('booking-panel-section')?.scrollIntoView({ behavior: 'smooth' });
               }}
             />
 
@@ -1735,7 +1758,7 @@ function AppShell() {
                 </div>
               </div>
 
-              <div className="lg:col-span-6 xl:col-span-5">
+              <div id="booking-panel-section" className="lg:col-span-6 xl:col-span-5">
                 <BookingPanel
                   draft={draft}
                   companions={companions}

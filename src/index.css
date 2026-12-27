@@ -62,9 +62,67 @@
   animation: route-dash 1.2s linear infinite;
 }
 
+@keyframes ken-burns-a {
+  0% {
+    transform: scale(1) translate3d(0%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-2.5%, -1.5%, 0);
+  }
+}
+
+@keyframes ken-burns-b {
+  0% {
+    transform: scale(1.1) translate3d(-2%, 1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(1.5%, -1%, 0);
+  }
+}
+
+@keyframes ken-burns-c {
+  0% {
+    transform: scale(1.02) translate3d(1.5%, 0.5%, 0);
+  }
+  100% {
+    transform: scale(1.14) translate3d(-1.5%, -2%, 0);
+  }
+}
+
+@keyframes story-caption-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ken-burns-a {
+  animation: ken-burns-a 8.5s ease-in-out forwards;
+}
+
+.animate-ken-burns-b {
+  animation: ken-burns-b 8.5s ease-in-out forwards;
+}
+
+.animate-ken-burns-c {
+  animation: ken-burns-c 8.5s ease-in-out forwards;
+}
+
+.animate-story-caption {
+  animation: story-caption-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-route-dash {
-    animation: none;
+  .animate-route-dash,
+  .animate-ken-burns-a,
+  .animate-ken-burns-b,
+  .animate-ken-burns-c,
+  .animate-story-caption {
+    animation: none !important;
   }
   *, *::before, *::after {
     transition-duration: 0.01ms !important;

@@ -5,6 +5,7 @@ import {
   Award,
   BookOpen,
   Building2,
+  Calculator,
   Calendar,
   CalendarCheck2,
   ChevronDown,
@@ -102,6 +103,7 @@ export const CORPORATE_MENU_CLUSTERS: CorporateCluster[] = [
     id: 'insurance',
     label: 'Insurance',
     items: [
+      { id: 'ir-calc', label: 'Cost & 10 km Calculator', description: 'OPD/IPD packages, policy pros/cons & quotes', tab: 'hospitals', careSubTab: 'calculator', icon: Calculator },
       { id: 'ir-pol', label: 'Policy Decode & IT TPAs', description: 'Benchmarks, GMC & cashless desks', tab: 'hospitals', careSubTab: 'insurers', icon: ShieldCheck },
       { id: 'ir-sch', label: 'Govt Schemes (16)', description: 'PM-JAY, CMCHIS, CGHS & offers', tab: 'hospitals', careSubTab: 'schemes', icon: Landmark },
       { id: 'ir-rec', label: 'Recovery & Discharge Hub', description: 'Post-op checklists & logs', tab: 'recovery', icon: HeartPulse },

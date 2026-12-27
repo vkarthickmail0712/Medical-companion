@@ -2,11 +2,25 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 
 export interface DomainTrendUpdate {
-  key: 'diseases' | 'policies' | 'schemes' | 'academy' | 'hospitals' | 'offers';
+  key:
+    | 'india_hospitals'
+    | 'tn_hospitals'
+    | 'camps'
+    | 'books_references'
+    | 'diseases'
+    | 'policies'
+    | 'schemes'
+    | 'ayush'
+    | 'offers'
+    | 'academy'
+    | 'hospitals';
   title: string;
+  regionScope?: 'India' | 'Tamil Nadu' | 'Chennai' | 'Global';
+  recordCount?: number;
   lastUpdatedAt: string;
   status: 'Current' | 'Updating' | 'Local Snapshot';
   trendHighlight: string;
+  featuredItems?: string[];
   linkedCareSubTab: string;
 }
 
@@ -26,67 +40,118 @@ export interface TrendSnapshot {
   domains: DomainTrendUpdate[];
 }
 
-const SYNC_STORAGE_KEY = 'manitha_neeyam_sync_engine_v1';
+const SYNC_STORAGE_KEY = 'manitha_neeyam_sync_engine_v2';
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 
 function makeLocalFallback(nowMs: number, mode: TrendSnapshot['refreshMode'] = 'local_fallback'): TrendSnapshot {
   const iso = new Date(nowMs).toISOString();
   return {
-    engineVersion: 'MN-Sync v1.0',
+    engineVersion: 'MN-Sync v2.0',
     syncIntervalMinutes: 10,
     lastRefreshedAt: iso,
     nextScheduledRefreshAt: new Date(nowMs + TEN_MINUTES_MS).toISOString(),
     refreshMode: mode,
     provenanceNote:
-      'Local 10-minute refresh snapshot active. When connected to the server endpoint, live trend checks run automatically every 10 minutes.',
+      'Local 10-minute refresh snapshot active covering India & Tamil Nadu hospitals, health camps, books/PhD references, seasonal trends, policies, schemes, AYUSH & cost calculator benchmarks.',
     domains: [
       {
-        key: 'diseases',
-        title: 'Disease Patterns & Seasonal Alerts',
+        key: 'india_hospitals',
+        title: 'Hospitals Across India (Apex & Multi-Specialty)',
+        regionScope: 'India',
+        recordCount: 18,
         lastUpdatedAt: iso,
         status: 'Local Snapshot',
-        trendHighlight: 'Post-monsoon & winter respiratory advisories: monitor Dengue NS1/platelets, Influenza, and RSV precautions.',
+        trendHighlight: 'Cashless workflows & specialist referral centers tracked nationwide (AIIMS, CMC Vellore, PGIMER, Tata Memorial, Apollo, JIPMER).',
+        featuredItems: ['AIIMS New Delhi', 'CMC Vellore', 'PGIMER Chandigarh', 'Tata Memorial Mumbai', 'JIPMER Puducherry'],
+        linkedCareSubTab: 'guide',
+      },
+      {
+        key: 'tn_hospitals',
+        title: 'Tamil Nadu & Chennai Hospitals Directory',
+        regionScope: 'Tamil Nadu',
+        recordCount: 27,
+        lastUpdatedAt: iso,
+        status: 'Local Snapshot',
+        trendHighlight: '27 Chennai private, govt medical college & trust hospitals plus TN district referral highlights ready.',
+        featuredItems: ['RGGGH Chennai', 'Stanley Medical College', 'Apollo Greams Rd', 'MIOT International', 'Sankara Nethralaya'],
+        linkedCareSubTab: 'directory',
+      },
+      {
+        key: 'camps',
+        title: 'Free Health Camps & Screening Drives',
+        regionScope: 'Chennai',
+        recordCount: 12,
+        lastUpdatedAt: iso,
+        status: 'Local Snapshot',
+        trendHighlight: 'Monthly Chennai free BP, sugar, eye, maternal & heart screening camps with newsletter alerts.',
+        featuredItems: ['T. Nagar BP/Sugar Drive', 'Anna Nagar Vision Check', 'Adyar Women Wellness', 'Velachery Heart Camp'],
+        linkedCareSubTab: 'camps',
+      },
+      {
+        key: 'books_references',
+        title: 'Books, Portals & PhD Theses References',
+        regionScope: 'Global',
+        recordCount: 48,
+        lastUpdatedAt: iso,
+        status: 'Local Snapshot',
+        trendHighlight: 'Textbooks, Shodhganga PhD theses, PubMed/NCBI portals & Symptom Inference/Vitals matrix current.',
+        featuredItems: ['Harrison’s', 'Robbins Pathology', 'Guyton Physiology', 'Shodhganga INFLIBNET', 'PubMed / MedlinePlus'],
+        linkedCareSubTab: 'library',
+      },
+      {
+        key: 'diseases',
+        title: 'Latest Disease & Seasonal Trends (Top 30)',
+        regionScope: 'India',
+        recordCount: 30,
+        lastUpdatedAt: iso,
+        status: 'Local Snapshot',
+        trendHighlight: 'Post-monsoon & winter advisories: monitor Dengue NS1/platelets, Influenza/H3N2, RSV & chronic NCDs.',
+        featuredItems: ['Dengue', 'Influenza / H3N2', 'Type 2 Diabetes', 'Hypertension', 'Cardiac Care'],
         linkedCareSubTab: 'patterns',
       },
       {
         key: 'policies',
         title: 'Insurance Plans & IT Company TPAs',
+        regionScope: 'India',
+        recordCount: 20,
         lastUpdatedAt: iso,
         status: 'Local Snapshot',
-        trendHighlight: 'IRDAI cashless norms highlighted across Medi Assist, Paramount, FHPL & Vidal TPA desks.',
+        trendHighlight: 'IRDAI cashless norms & room-rent cap checks across Medi Assist, Paramount, FHPL & Vidal desks.',
+        featuredItems: ['Star Health Optima', 'HDFC ERGO Optima Secure', 'Niva Bupa ReAssure 2.0', 'Corporate IT GMC'],
         linkedCareSubTab: 'insurers',
       },
       {
         key: 'schemes',
         title: 'Govt & State Health Schemes',
+        regionScope: 'Tamil Nadu',
+        recordCount: 16,
         lastUpdatedAt: iso,
         status: 'Local Snapshot',
-        trendHighlight: 'PM-JAY senior 70+ expansion and TN CMCHIS ₹5L coverage verification reminders.',
+        trendHighlight: 'PM-JAY senior 70+ expansion and TN CMCHIS ₹5L coverage verification guides.',
+        featuredItems: ['TN CMCHIS ₹5L', 'AB-PMJAY 70+', 'CGHS', 'ESIC'],
         linkedCareSubTab: 'schemes',
       },
       {
-        key: 'academy',
-        title: 'Student Library, Labs & Device Physics',
+        key: 'ayush',
+        title: 'AYUSH, Siddha & Holistic Centers',
+        regionScope: 'Tamil Nadu',
+        recordCount: 14,
         lastUpdatedAt: iso,
         status: 'Local Snapshot',
-        trendHighlight: '8 study tabs current including Symptom Inference, Vitals Matrix & Gartner-style Clinical Report.',
-        linkedCareSubTab: 'library',
-      },
-      {
-        key: 'hospitals',
-        title: 'Hospitals, AYUSH & Emergency Desks',
-        lastUpdatedAt: iso,
-        status: 'Local Snapshot',
-        trendHighlight: '27 Chennai hospitals, 14 AYUSH centers, and 24×7 108/112 emergency references ready.',
-        linkedCareSubTab: 'directory',
+        trendHighlight: '14 Siddha, Ayurveda, Homeopathy, Unani & holistic wellness centers verified for supportive care.',
+        featuredItems: ['National Institute of Siddha', 'Govt Siddha Arumbakkam', 'Kottakkal Arya Vaidya'],
+        linkedCareSubTab: 'ayush',
       },
       {
         key: 'offers',
-        title: 'Promotional Offers & Care Coupons',
+        title: 'Offers, Coupons & Package Calculator Quotes',
+        regionScope: 'Chennai',
+        recordCount: 17,
         lastUpdatedAt: iso,
         status: 'Local Snapshot',
-        trendHighlight: '6 active promotional service coupons verified (up to 20% off escorts, lab aid & family bundles).',
-        linkedCareSubTab: 'offers',
+        trendHighlight: '6 care coupons, 8 OPD/IPD disease packages & 9 pharmacy/lab vendor quotes inside 10 km.',
+        featuredItems: ['OPD/IPD Calculator', 'Jan Aushadhi Generics', 'Tata 1mg / PharmEasy', 'Aarthi Scans / Thyrocare'],
+        linkedCareSubTab: 'calculator',
       },
     ],
   };
@@ -103,7 +168,7 @@ function loadStoredState(): StoredEngineState {
     const raw = localStorage.getItem(SYNC_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as StoredEngineState;
-      if (parsed?.snapshot?.domains?.length) return parsed;
+      if (parsed?.snapshot?.domains?.length >= 9) return parsed;
     }
   } catch {
     // ignore storage errors
@@ -111,7 +176,7 @@ function loadStoredState(): StoredEngineState {
   const initial = makeLocalFallback(Date.now());
   return {
     snapshot: initial,
-    logs: [{ at: initial.lastRefreshedAt, mode: 'local_fallback', summary: 'Initialized baseline snapshot across 6 domains' }],
+    logs: [{ at: initial.lastRefreshedAt, mode: 'local_fallback', summary: 'Initialized MN-Sync v2.0 across 9 datasets (India, TN, Chennai & Global)' }],
     autoSyncEnabled: true,
   };
 }

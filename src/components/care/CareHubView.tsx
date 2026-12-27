@@ -4,6 +4,7 @@ import {
   Ambulance,
   BookOpen,
   Building2,
+  Calculator,
   Calendar,
   Database,
   GraduationCap,
@@ -26,6 +27,7 @@ import { AmbulancesDirectoryView } from './AmbulancesDirectoryView';
 import { AyushAndHealingView } from './AyushAndHealingView';
 import { BodyAnatomyPhysiologyView } from './BodyAnatomyPhysiologyView';
 import { CampsCalendarView } from './CampsCalendarView';
+import { CareCostCalculatorView } from './CareCostCalculatorView';
 import { CareAssistantChat } from './CareAssistantChat';
 import { DataFreshnessBar } from '../../lib/dataUpdateEngine';
 import { DataUpdatesCenterView } from './DataUpdatesCenterView';
@@ -64,6 +66,7 @@ export type CareHubSubTab =
   | 'decode'
   | 'offers'
   | 'updates'
+  | 'calculator'
   | 'memberships';
 
 const HUB_CLUSTERS: Array<{
@@ -98,6 +101,7 @@ const HUB_CLUSTERS: Array<{
     id: 'policy',
     label: 'Insurance & Schemes',
     items: [
+      ['calculator', 'Cost & 10 km Calculator', Calculator],
       ['insurers', 'Policy Decode & IT TPAs', ShieldCheck],
       ['schemes', 'Govt Schemes (16)', Landmark],
       ['guide', 'Hospital Guide & Labs', BookOpen],
@@ -353,6 +357,16 @@ export function CareHubView({
 
       {subTab === 'updates' && (
         <DataUpdatesCenterView onOpenDomainTab={(next) => onChangeSubTab(next)} />
+      )}
+
+      {subTab === 'calculator' && (
+        <CareCostCalculatorView
+          onBookAssist={(serviceType, addons, note) => {
+            onBookDepartmentSupport(serviceType, addons);
+            onNotify(note);
+          }}
+          onNotify={onNotify}
+        />
       )}
 
       {subTab === 'memberships' && (

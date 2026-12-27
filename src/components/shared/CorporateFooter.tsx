@@ -12,6 +12,7 @@ import type { SupportJumpTab } from './CorporateHeaderMenu';
 
 const NEWSLETTER_KEY = 'manitha_neeyam_camps_newsletter_v1';
 const ADMIN_EMAIL = 'vkarthickmail0712@gmail.com';
+const QUERIES_EMAIL = 'karthick-velayutham@outlook.com';
 
 interface CorporateFooterProps {
   onNavigate: (careSubTab: CareHubSubTab, supportSubTab?: SupportJumpTab) => void;
@@ -49,10 +50,10 @@ export function CorporateFooter({ onNavigate, onNotify }: CorporateFooterProps) 
     onNotify?.(`Subscribed ${clean} to the Manitha Neeyam Health Camps Newsletter!`);
   };
 
-  const copyAdminEmail = () => {
-    navigator.clipboard?.writeText(ADMIN_EMAIL).then(
-      () => onNotify?.(`Copied Admin / Director email: ${ADMIN_EMAIL}`),
-      () => onNotify?.(`Admin / Director email: ${ADMIN_EMAIL}`),
+  const copyEmail = (address: string, label: string) => {
+    navigator.clipboard?.writeText(address).then(
+      () => onNotify?.(`Copied ${label}: ${address}`),
+      () => onNotify?.(`${label}: ${address}`),
     );
   };
 
@@ -138,21 +139,47 @@ export function CorporateFooter({ onNavigate, onNotify }: CorporateFooterProps) 
             <div className="text-xs font-bold uppercase tracking-wider text-teal-200">
               Mail Director &amp; Socials
             </div>
-            <div className="text-[11px] font-mono text-white/90 break-all">{ADMIN_EMAIL}</div>
-            <div className="flex flex-wrap gap-1.5">
-              <a
-                href={`mailto:${ADMIN_EMAIL}?subject=Manitha%20Neeyam%20Admin%20%2F%20Director%20Message`}
-                className="min-h-[34px] px-3 rounded-lg bg-[#0F766E] hover:bg-[#14B8A6] text-white text-[11px] font-semibold inline-flex items-center gap-1"
-              >
-                <Mail className="w-3 h-3" /> Mail Admin
-              </a>
-              <button
-                type="button"
-                onClick={copyAdminEmail}
-                className="min-h-[34px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-semibold inline-flex items-center gap-1"
-              >
-                <Copy className="w-3 h-3" /> Copy
-              </button>
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                Director / Admin
+              </div>
+              <div className="text-[11px] font-mono text-white/90 break-all">{ADMIN_EMAIL}</div>
+              <div className="flex flex-wrap gap-1.5">
+                <a
+                  href={`mailto:${ADMIN_EMAIL}?subject=Manitha%20Neeyam%20Admin%20%2F%20Director%20Message`}
+                  className="min-h-[34px] px-3 rounded-lg bg-[#0F766E] hover:bg-[#14B8A6] text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                >
+                  <Mail className="w-3 h-3" /> Mail Admin
+                </a>
+                <button
+                  type="button"
+                  onClick={() => copyEmail(ADMIN_EMAIL, 'Admin / Director email')}
+                  className="min-h-[34px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-semibold inline-flex items-center gap-1"
+                >
+                  <Copy className="w-3 h-3" /> Copy
+                </button>
+              </div>
+            </div>
+            <div className="space-y-1.5 pt-1 border-t border-white/10">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-white/60">
+                Further Queries
+              </div>
+              <div className="text-[11px] font-mono text-white/90 break-all">{QUERIES_EMAIL}</div>
+              <div className="flex flex-wrap gap-1.5">
+                <a
+                  href={`mailto:${QUERIES_EMAIL}?subject=Manitha%20Neeyam%20Query`}
+                  className="min-h-[34px] px-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                >
+                  <Mail className="w-3 h-3" /> Mail Queries
+                </a>
+                <button
+                  type="button"
+                  onClick={() => copyEmail(QUERIES_EMAIL, 'Queries email')}
+                  className="min-h-[34px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-semibold inline-flex items-center gap-1"
+                >
+                  <Copy className="w-3 h-3" /> Copy
+                </button>
+              </div>
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-white/80 pt-1">
               <button type="button" onClick={() => onNavigate('offers')} className="hover:text-teal-200">Offers &amp; Plans</button>
