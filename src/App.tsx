@@ -696,12 +696,24 @@ function AppShell() {
     const initialStatus = draft.bookingMode === 'now' ? 'assigned' : 'requested';
     const initialMilestones = initialStatus === 'assigned' ? ['assigned'] : [];
 
+    const isSevaFree = Boolean(draft.sevaFreeWaiver);
+    const grossFare = estimate.baseFare + estimate.addonsFare;
+    const effectiveDiscount = isSevaFree ? grossFare : estimate.discount;
+    const effectiveTotal = isSevaFree ? 0 : estimate.totalFare;
+    const effectivePaymentStatus: 'pending' | 'paid' = isSevaFree ? 'paid' : 'pending';
+    const noteBase = draft.notes.trim();
+    const effectiveNotes = (
+      isSevaFree && !noteBase.includes('FREE SEVA')
+        ? `[100% FREE SEVA VOLUNTEER REQUEST] ${noteBase}`.trim()
+        : noteBase
+    ).slice(0, 500);
+
     const newRecord: BookingRecord = {
       id,
       patientUid: user?.uid || 'guest',
       patientName: (profile.displayName || user?.displayName || 'Patient').slice(0, 80),
       companionId: selectedCompanion.id,
-      companionName: selectedCompanion.name,
+      companionName: isSevaFree ? `${selectedCompanion.name} (Seva Volunteer)` : selectedCompanion.name,
       serviceType: draft.serviceType,
       bookingMode: draft.bookingMode,
       durationType: draft.durationType,
@@ -715,14 +727,14 @@ function AppShell() {
       hospitalLat: selectedHospital.lat,
       hospitalLng: selectedHospital.lng,
       addons: draft.addons.slice(0, 10),
-      notes: draft.notes.trim().slice(0, 500),
+      notes: effectiveNotes,
       mobilityNeed: draft.mobilityNeed.slice(0, 60),
       paymentMethod: draft.paymentMethod,
-      paymentStatus: 'pending',
+      paymentStatus: effectivePaymentStatus,
       baseFare: estimate.baseFare,
       addonsFare: estimate.addonsFare,
-      discount: estimate.discount,
-      totalFare: estimate.totalFare,
+      discount: effectiveDiscount,
+      totalFare: effectiveTotal,
       startOtp,
       endOtp,
       status: initialStatus,
@@ -765,7 +777,7 @@ function AppShell() {
             notes: newRecord.notes,
             mobilityNeed: newRecord.mobilityNeed,
             paymentMethod: newRecord.paymentMethod,
-            paymentStatus: 'pending',
+            paymentStatus: newRecord.paymentStatus,
             baseFare: newRecord.baseFare,
             addonsFare: newRecord.addonsFare,
             discount: newRecord.discount,
@@ -1420,6 +1432,16 @@ function AppShell() {
                   <button
                     type="button"
                     onClick={() => {
+                      setCareHubSubTab('seva');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-emerald-300 hover:border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    Free Seva Volunteers (₹0)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       setCareHubSubTab('calculator');
                       setTab('hospitals');
                     }}
@@ -1765,6 +1787,10 @@ function AppShell() {
                   onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
                   onSubmit={handleCreateBooking}
                   onBrowseHospitals={() => setTab('hospitals')}
+                  onOpenSevaVolunteers={() => {
+                    setCareHubSubTab('seva');
+                    setTab('hospitals');
+                  }}
                   isSubmitting={isSubmitting}
                   isSignedIn={Boolean(user)}
                 />
@@ -1808,6 +1834,21 @@ function AppShell() {
               setDraft((prev) => ({ ...prev, serviceType: 'home_care' }));
               setTab('book');
               notify('Home care & physiotherapy support selected.');
+            }}
+            onRequestFreeSeva={(volunteerName) => {
+              setDraft((prev) => ({
+                ...prev,
+                sevaFreeWaiver: true,
+                notes: volunteerName
+                  ? `[100% FREE SEVA VOLUNTEER REQUEST: ${volunteerName}] ${prev.notes.replace(/\[100% FREE SEVA.*?\]\s*/g, '')}`.trim()
+                  : prev.notes,
+              }));
+              setTab('book');
+              notify(
+                volunteerName
+                  ? `100% Free Seva Support (₹0) enabled — requested volunteer ${volunteerName}.`
+                  : '100% Free Seva Support (₹0) enabled — fee completely waived.',
+              );
             }}
             onOpenRecoveryTracker={() => setTab('recovery')}
             onNotify={notify}

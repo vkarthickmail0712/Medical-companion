@@ -4,6 +4,7 @@ import {
   Calculator,
   CheckCircle2,
   ExternalLink,
+  HandHeart,
   MapPin,
   Printer,
   ShieldCheck,
@@ -40,6 +41,7 @@ type CalcTab = 'package' | 'insurance_decode' | 'vendors_10km';
 
 interface CareCostCalculatorViewProps {
   onBookAssist?: (serviceType: ServiceType, addons: string[], note: string) => void;
+  onOpenSevaVolunteers?: () => void;
   onNotify?: (msg: string, tone?: 'ok' | 'alert') => void;
 }
 
@@ -49,7 +51,11 @@ const TIER_LABEL: Record<HospitalTier, string> = {
   corporate_nabh: 'NABH Corporate',
 };
 
-export function CareCostCalculatorView({ onBookAssist, onNotify }: CareCostCalculatorViewProps) {
+export function CareCostCalculatorView({
+  onBookAssist,
+  onOpenSevaVolunteers,
+  onNotify,
+}: CareCostCalculatorViewProps) {
   const [activeTab, setActiveTab] = useState<CalcTab>('package');
   const [diseaseId, setDiseaseId] = useState<string>('dengue');
   const [careMode, setCareMode] = useState<CareMode>('ipd');
@@ -60,6 +66,7 @@ export function CareCostCalculatorView({ onBookAssist, onNotify }: CareCostCalcu
   const [includeAttender, setIncludeAttender] = useState<boolean>(true);
   const [includeTpaDesk, setIncludeTpaDesk] = useState<boolean>(true);
   const [includeHomePickup, setIncludeHomePickup] = useState<boolean>(false);
+  const [sevaFreeWaiver, setSevaFreeWaiver] = useState<boolean>(false);
   const [hub, setHub] = useState<ChennaiHub>('tnagar');
   const [radiusKm, setRadiusKm] = useState<number>(10);
 
@@ -90,7 +97,7 @@ export function CareCostCalculatorView({ onBookAssist, onNotify }: CareCostCalcu
         const attenderFee = includeAttender ? 650 : 0;
         const tpaFee = includeTpaDesk && insurance.opdSupport ? 250 : 0;
         const pickupFee = includeHomePickup ? 290 : 0;
-        const mnSupportTotal = attenderFee + tpaFee + pickupFee;
+        const mnSupportTotal = sevaFreeWaiver ? 0 : attenderFee + tpaFee + pickupFee;
         const grossTotal = medicalSubtotal + mnSupportTotal;
         const insShare = Math.min(disease.opdInsuredShare, insurance.coverageFactorOpd);
         const insuranceCovered = Math.round(medicalSubtotal * insShare);
@@ -116,7 +123,7 @@ export function CareCostCalculatorView({ onBookAssist, onNotify }: CareCostCalcu
       const attenderFee = includeAttender ? stayDays * 1150 : 0;
       const tpaFee = includeTpaDesk ? 650 : 0;
       const pickupFee = includeHomePickup ? 390 : 0;
-      const mnSupportTotal = attenderFee + tpaFee + pickupFee;
+      const mnSupportTotal = sevaFreeWaiver ? 0 : attenderFee + tpaFee + pickupFee;
       const grossTotal = medicalSubtotal + mnSupportTotal;
 
       // Realistic room-rent cap deduction heuristic when user selects Single/ICU on older capped policies
@@ -147,7 +154,7 @@ export function CareCostCalculatorView({ onBookAssist, onNotify }: CareCostCalcu
         roomDeductionApplied,
       };
     };
-  }, [careMode, disease, roomMeta, stayDays, roomTier, insurance, includeAttender, includeTpaDesk, includeHomePickup]);
+  }, [careMode, disease, roomMeta, stayDays, roomTier, insurance, includeAttender, includeTpaDesk, includeHomePickup, sevaFreeWaiver]);
 
   const activeQuote = computeBreakdown(hospitalTier);
   const comparisonChartData = (['govt_trust', 'mid_private', 'corporate_nabh'] as HospitalTier[]).map((t) => {
@@ -412,6 +419,30 @@ export function CareCostCalculatorView({ onBookAssist, onNotify }: CareCostCalcu
             />
             Lab/Medicine Pickup
           </label>
+        </div>
+
+        <div className={`col-span-full rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2 ${sevaFreeWaiver ? 'bg-[#F0FDFA] border-[#0F766E]' : 'bg-[#F6FAFA] border-[#DAE6E6]'}`}>
+          <label className="text-xs font-semibold text-[#0F2429] inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sevaFreeWaiver}
+              onChange={(e) => setSevaFreeWaiver(e.target.checked)}
+              className="accent-[#0F766E] w-4 h-4"
+            />
+            <HandHeart className="w-4 h-4 text-[#0F766E]" />
+            <span>
+              Cannot afford service charges? <strong>Apply 100% Free Seva Waiver (₹0)</strong> — match with a free community volunteer.
+            </span>
+          </label>
+          {onOpenSevaVolunteers && (
+            <button
+              type="button"
+              onClick={onOpenSevaVolunteers}
+              className="min-h-[34px] px-3 rounded-lg bg-white hover:bg-[#E6F4F3] border border-[#0F766E]/40 text-[#0F766E] text-[11px] font-bold"
+            >
+              Browse Free Seva Volunteers →
+            </button>
+          )}
         </div>
       </section>
 

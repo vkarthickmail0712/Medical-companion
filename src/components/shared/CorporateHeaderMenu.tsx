@@ -15,6 +15,7 @@ import {
   FileScan,
   FlaskConical,
   GraduationCap,
+  HandHeart,
   HeartHandshake,
   HeartPulse,
   HelpCircle,
@@ -67,6 +68,7 @@ export const CORPORATE_MENU_CLUSTERS: CorporateCluster[] = [
     label: 'Care Services',
     items: [
       { id: 'cs-book', label: 'Book Attender & Escort', description: 'OPD, sitting, lab aid & home care', tab: 'book', icon: Home },
+      { id: 'cs-seva', label: 'Free Seva Volunteers (₹0)', description: '100% waived help for needy families', tab: 'hospitals', careSubTab: 'seva', icon: HandHeart },
       { id: 'cs-hosp', label: 'Chennai Hospitals (27)', description: 'Directory, desks & booking links', tab: 'hospitals', careSubTab: 'directory', icon: Building2 },
       { id: 'cs-shop', label: 'Symptoms & Med Shop', description: 'Doctor lookup & medicine prep', tab: 'hospitals', careSubTab: 'shop', icon: ShoppingBag },
       { id: 'cs-track', label: 'Live Visit Tracker', description: 'Active OTP, map & updates', tab: 'track', icon: Navigation },

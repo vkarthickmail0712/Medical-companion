@@ -8,6 +8,7 @@ import {
   Calendar,
   Database,
   GraduationCap,
+  HandHeart,
   HelpCircle,
   Landmark,
   Leaf,
@@ -43,6 +44,7 @@ import { MedicalLibraryView } from './MedicalLibraryView';
 import { MembershipCardsView } from './MembershipCardsView';
 import { OffersAndCouponsView } from './OffersAndCouponsView';
 import { PharmacyAndDoctorsView } from './PharmacyAndDoctorsView';
+import { SevaVolunteerHubView } from './SevaVolunteerHubView';
 import { WellnessToolsView } from './WellnessToolsView';
 import type { SupportJumpTab } from '../shared/CorporateHeaderMenu';
 
@@ -67,6 +69,7 @@ export type CareHubSubTab =
   | 'offers'
   | 'updates'
   | 'calculator'
+  | 'seva'
   | 'memberships';
 
 const HUB_CLUSTERS: Array<{
@@ -78,6 +81,7 @@ const HUB_CLUSTERS: Array<{
     id: 'care',
     label: 'Care & Hospitals',
     items: [
+      ['seva', 'Free Seva Volunteers (₹0)', HandHeart],
       ['directory', 'Chennai Hospitals (27)', Building2],
       ['shop', 'Symptoms & Med Shop', ShoppingBag],
       ['ambulances', 'TN Ambulances (108)', Ambulance],
@@ -135,6 +139,7 @@ interface CareHubViewProps {
   onRequestFacility: (addonId?: string) => void;
   onBookDepartmentSupport: (serviceType: ServiceType, addons: string[], hospitalName?: string) => void;
   onBookPhysioHome: () => void;
+  onRequestFreeSeva?: (volunteerName?: string) => void;
   onOpenRecoveryTracker?: () => void;
   onNotify: (msg: string, tone?: 'ok' | 'alert') => void;
 }
@@ -148,6 +153,7 @@ export function CareHubView({
   onRequestFacility,
   onBookDepartmentSupport,
   onBookPhysioHome,
+  onRequestFreeSeva,
   onOpenRecoveryTracker,
   onNotify,
 }: CareHubViewProps) {
@@ -364,6 +370,16 @@ export function CareHubView({
           onBookAssist={(serviceType, addons, note) => {
             onBookDepartmentSupport(serviceType, addons);
             onNotify(note);
+          }}
+          onOpenSevaVolunteers={() => onChangeSubTab('seva')}
+          onNotify={onNotify}
+        />
+      )}
+
+      {subTab === 'seva' && (
+        <SevaVolunteerHubView
+          onRequestFreeSeva={(vol) => {
+            onRequestFreeSeva?.(vol?.name);
           }}
           onNotify={onNotify}
         />

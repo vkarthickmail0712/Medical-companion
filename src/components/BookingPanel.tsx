@@ -4,6 +4,7 @@ import {
   Check,
   Clock,
   CreditCard,
+  HandHeart,
   MapPin,
   ShieldCheck,
   Star,
@@ -40,6 +41,7 @@ export interface BookingDraft {
   mobilityNeed: string;
   paymentMethod: PaymentMethod;
   companionId: string;
+  sevaFreeWaiver?: boolean;
 }
 
 interface BookingPanelProps {
@@ -48,6 +50,7 @@ interface BookingPanelProps {
   onChange: (patch: Partial<BookingDraft>) => void;
   onSubmit: () => void;
   onBrowseHospitals?: () => void;
+  onOpenSevaVolunteers?: () => void;
   isSubmitting: boolean;
   isSignedIn: boolean;
 }
@@ -58,6 +61,7 @@ export function BookingPanel({
   onChange,
   onSubmit,
   onBrowseHospitals,
+  onOpenSevaVolunteers,
   isSubmitting,
   isSignedIn,
 }: BookingPanelProps) {
@@ -71,6 +75,8 @@ export function BookingPanel({
     draft.durationValue,
     draft.addons,
   );
+  const isSevaFree = Boolean(draft.sevaFreeWaiver);
+  const displayTotal = isSevaFree ? 0 : estimate.totalFare;
 
   const toggleAddon = (id: string) => {
     const exists = draft.addons.includes(id);
@@ -107,10 +113,44 @@ export function BookingPanel({
           </p>
         </div>
         <div className="text-right shrink-0">
-          <div className="text-[11px] font-medium text-[#4A6066]">Estimated total</div>
-          <div className="font-display text-xl font-bold text-[#0F766E] tabular-nums">
-            {formatINR(estimate.totalFare)}
+          <div className="text-[11px] font-medium text-[#4A6066]">
+            {isSevaFree ? 'Seva Care Total' : 'Estimated total'}
           </div>
+          <div className="font-display text-xl font-bold text-[#0F766E] tabular-nums">
+            {isSevaFree ? '₹0 Free' : formatINR(displayTotal)}
+          </div>
+        </div>
+      </div>
+
+      {/* 100% Free Seva Care Waiver Option */}
+      <div className={`rounded-xl border p-3.5 transition-colors ${isSevaFree ? 'bg-[#F0FDFA] border-[#0F766E]' : 'bg-[#F6FAFA] border-[#DAE6E6]'}`}>
+        <div className="flex items-start justify-between gap-3">
+          <label className="flex items-start gap-2.5 cursor-pointer flex-1">
+            <input
+              type="checkbox"
+              checked={isSevaFree}
+              onChange={(e) => onChange({ sevaFreeWaiver: e.target.checked })}
+              className="accent-[#0F766E] w-4 h-4 mt-0.5 shrink-0"
+            />
+            <span className="space-y-0.5">
+              <span className="text-xs font-bold text-[#0F2429] inline-flex items-center gap-1.5">
+                <HandHeart className="w-3.5 h-3.5 text-[#0F766E]" />
+                Cannot afford? Request 100% Free Seva Support (₹0)
+              </span>
+              <span className="block text-[11px] text-[#4A6066] leading-snug">
+                Waives 100% of platform &amp; companion charges and connects you with a free community Seva Volunteer.
+              </span>
+            </span>
+          </label>
+          {onOpenSevaVolunteers && (
+            <button
+              type="button"
+              onClick={onOpenSevaVolunteers}
+              className="text-[11px] font-semibold text-[#0F766E] hover:underline whitespace-nowrap shrink-0 mt-0.5"
+            >
+              View Volunteers
+            </button>
+          )}
         </div>
       </div>
 
@@ -436,26 +476,33 @@ export function BookingPanel({
         </div>
         <div>
           <label htmlFor="pay-method" className="block text-xs font-medium text-[#4A6066] mb-1.5">
-            Payment Method
+            {isSevaFree ? 'Cost Status' : 'Payment Method'}
           </label>
-          <div className="relative">
-            {draft.paymentMethod === 'card' ? (
-              <CreditCard className="w-4 h-4 text-[#0F766E] absolute left-3 top-1/2 -translate-y-1/2" />
-            ) : (
-              <Wallet className="w-4 h-4 text-[#0F766E] absolute left-3 top-1/2 -translate-y-1/2" />
-            )}
-            <select
-              id="pay-method"
-              value={draft.paymentMethod}
-              onChange={(e) => onChange({ paymentMethod: e.target.value as PaymentMethod })}
-              className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-sm text-[#0F2429]"
-            >
-              <option value="upi">UPI (GPay / PhonePe)</option>
-              <option value="card">Debit / Credit Card</option>
-              <option value="wallet">Manitha Neeyam Wallet</option>
-              <option value="cash">Cash after visit</option>
-            </select>
-          </div>
+          {isSevaFree ? (
+            <div className="min-h-[44px] px-3 rounded-xl border border-[#0F766E]/40 bg-[#F0FDFA] text-xs font-semibold text-[#0F766E] flex items-center gap-2">
+              <HandHeart className="w-4 h-4 shrink-0" />
+              100% Waived · Free Seva Volunteer (₹0)
+            </div>
+          ) : (
+            <div className="relative">
+              {draft.paymentMethod === 'card' ? (
+                <CreditCard className="w-4 h-4 text-[#0F766E] absolute left-3 top-1/2 -translate-y-1/2" />
+              ) : (
+                <Wallet className="w-4 h-4 text-[#0F766E] absolute left-3 top-1/2 -translate-y-1/2" />
+              )}
+              <select
+                id="pay-method"
+                value={draft.paymentMethod}
+                onChange={(e) => onChange({ paymentMethod: e.target.value as PaymentMethod })}
+                className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-sm text-[#0F2429]"
+              >
+                <option value="upi">UPI (GPay / PhonePe)</option>
+                <option value="card">Debit / Credit Card</option>
+                <option value="wallet">Manitha Neeyam Wallet</option>
+                <option value="cash">Cash after visit</option>
+              </select>
+            </div>
+          )}
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="care-notes" className="block text-xs font-medium text-[#4A6066] mb-1.5">
@@ -493,9 +540,15 @@ export function BookingPanel({
             <span className="tabular-nums">−{formatINR(estimate.discount)}</span>
           </div>
         )}
+        {isSevaFree && (
+          <div className="flex justify-between text-[#0F766E] font-semibold">
+            <span>Seva Care Fee Waiver (100%)</span>
+            <span className="tabular-nums">−{formatINR(estimate.totalFare)}</span>
+          </div>
+        )}
         <div className="flex justify-between pt-2 border-t border-[#DAE6E6] font-display font-bold text-[#0F2429]">
-          <span>Upfront Total</span>
-          <span className="tabular-nums">{formatINR(estimate.totalFare)}</span>
+          <span>{isSevaFree ? 'Payable Total (Free Seva)' : 'Upfront Total'}</span>
+          <span className="tabular-nums text-[#0F766E]">{isSevaFree ? '₹0' : formatINR(displayTotal)}</span>
         </div>
       </div>
 
@@ -508,10 +561,14 @@ export function BookingPanel({
       >
         <span>
           {isSubmitting
-            ? 'Assigning companion...'
-            : draft.bookingMode === 'now'
-              ? `Find & Book Companion · ${formatINR(estimate.totalFare)}`
-              : `Schedule Visit · ${formatINR(estimate.totalFare)}`}
+            ? isSevaFree
+              ? 'Matching free Seva volunteer...'
+              : 'Assigning companion...'
+            : isSevaFree
+              ? 'Request Free Seva Volunteer · ₹0'
+              : draft.bookingMode === 'now'
+                ? `Find & Book Companion · ${formatINR(displayTotal)}`
+                : `Schedule Visit · ${formatINR(displayTotal)}`}
         </span>
         <ArrowRight className="w-4 h-4" />
       </button>
