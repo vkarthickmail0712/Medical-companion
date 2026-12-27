@@ -474,7 +474,9 @@ export function LiveTrackingView({
                 >
                   {booking.paymentStatus === 'paid'
                     ? 'Update Review'
-                    : `Pay ${formatINR(booking.totalFare)} & Submit Review`}
+                    : booking.totalFare === 0
+                      ? 'Submit Review (₹0 Seva Waived)'
+                      : `Pay ${formatINR(booking.totalFare)} & Submit Review`}
                 </button>
                 <button
                   type="button"
@@ -491,7 +493,12 @@ export function LiveTrackingView({
 
       {/* Masked Call Modal */}
       {showCallModal && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Masked call preview for ${companion.name}`}
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white border border-[#DAE6E6] rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-xl">
             <div className="mx-auto w-fit">
               <CompanionAvatar src={companion.avatarUrl} alt={companion.name} sizeClass="w-20 h-20" />
@@ -521,13 +528,18 @@ export function LiveTrackingView({
 
       {/* Digital Invoice Modal */}
       {showInvoice && (
-        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Digital Care Invoice"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white border border-[#DAE6E6] rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display text-lg font-bold text-[#0F2429]">Digital Care Invoice</h3>
                 <p className="text-xs text-[#4A6066] tabular-nums">
-                  {booking.id} · {booking.paymentMethod.toUpperCase()} · {booking.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                  {booking.id} · {booking.totalFare === 0 ? 'Free Seva Waiver' : `${booking.paymentMethod.toUpperCase()} · ${booking.paymentStatus === 'paid' ? 'Paid' : 'Pending'}`}
                 </p>
               </div>
               <button

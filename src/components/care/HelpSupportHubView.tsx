@@ -22,6 +22,8 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { useLanguage, type LocalizedText } from '../../i18n/LanguageContext';
+import { AppFlowchartsSection } from '../shared/AppFlowchartsSection';
+import type { CareHubSubTab } from './CareHubView';
 
 const SUPPORT_QUERIES_KEY = 'manithaneeyam_support_queries_v1';
 const REVIEWS_KEY = 'manitha_neeyam_reviews_v1';
@@ -277,9 +279,16 @@ const SOCIAL_HANDLES = [
 interface HelpSupportHubViewProps {
   initialSubTab?: SupportTab;
   onNotify?: (msg: string, tone?: 'ok' | 'alert') => void;
+  onNavigateCare?: (subTab: CareHubSubTab) => void;
+  onNavigateApp?: (tab: 'book' | 'recovery') => void;
 }
 
-export function HelpSupportHubView({ initialSubTab = 'faqs', onNotify }: HelpSupportHubViewProps) {
+export function HelpSupportHubView({
+  initialSubTab = 'faqs',
+  onNotify,
+  onNavigateCare,
+  onNavigateApp,
+}: HelpSupportHubViewProps) {
   const { lang, pick } = useLanguage();
   const [subTab, setSubTab] = useState<SupportTab>(initialSubTab);
 
@@ -493,9 +502,13 @@ export function HelpSupportHubView({ initialSubTab = 'faqs', onNotify }: HelpSup
         </div>
       </section>
 
-      {/* SUB-TAB 1: FAQs */}
+      {/* SUB-TAB 1: FAQs + Visual Process Flowcharts & PDF Guide */}
       {subTab === 'faqs' && (
-        <section className="space-y-3">
+        <section className="space-y-4">
+          <AppFlowchartsSection
+            onNavigateCare={onNavigateCare}
+            onNavigateApp={onNavigateApp}
+          />
           <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
             <div className="relative md:col-span-8">
               <Search className="w-4 h-4 text-[#4A6066] absolute left-3 top-1/2 -translate-y-1/2" />

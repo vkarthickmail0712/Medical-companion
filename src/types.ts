@@ -425,6 +425,7 @@ export interface DailyTaskLog {
   completed: boolean;
   completedAtMs?: number;
   loggedByRole: RecoveryRole;
+  loggedByName?: string;
 }
 
 export type SwellingStatus = 'none' | 'mild' | 'moderate' | 'worsening';

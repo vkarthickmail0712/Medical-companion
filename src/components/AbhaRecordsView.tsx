@@ -20,6 +20,7 @@ import type {
   ReportMetric,
   ReportSourceSystem,
 } from '../types';
+import { isValidAbhaFormat, normalizeAbhaInput } from '../lib/recoveryEngine';
 
 interface AbhaRecordsViewProps {
   abha: AbhaIdentity;
@@ -88,6 +89,7 @@ export function AbhaRecordsView({
 }: AbhaRecordsViewProps) {
   const [section, setSection] = useState<'records' | 'abha' | 'kyc'>('records');
   const [abhaDraft, setAbhaDraft] = useState<AbhaIdentity>(abha);
+  const [abhaError, setAbhaError] = useState('');
   const [kycDraft, setKycDraft] = useState<InsuranceKycRecord>(insuranceKyc);
   const [typeFilter, setTypeFilter] = useState<'all' | HealthReportType>('all');
 
@@ -318,8 +320,16 @@ export function AbhaRecordsView({
 
   const handleSaveAbhaClick = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleaned = normalizeAbhaInput(abhaDraft.abhaNumber);
+    if (cleaned && !isValidAbhaFormat(cleaned)) {
+      setAbhaError('Use 14-digit ABHA format: XX-XXXX-XXXX-XXXX');
+      onNotify('Check your 14-digit ABHA format (XX-XXXX-XXXX-XXXX).', 'alert');
+      return;
+    }
+    setAbhaError('');
     const updated: AbhaIdentity = {
       ...abhaDraft,
+      abhaNumber: cleaned,
       lastSyncedLabel: `Saved ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
     };
     setAbhaDraft(updated);
@@ -729,10 +739,21 @@ export function AbhaRecordsView({
                 type="text"
                 maxLength={20}
                 value={abhaDraft.abhaNumber}
-                onChange={(e) => setAbhaDraft({ ...abhaDraft, abhaNumber: e.target.value })}
+                onChange={(e) => {
+                  setAbhaDraft({ ...abhaDraft, abhaNumber: e.target.value });
+                  if (abhaError) setAbhaError('');
+                }}
                 placeholder="91-XXXX-XXXX-XXXX"
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] font-mono text-sm tabular-nums"
+                aria-invalid={Boolean(abhaError)}
+                className={`w-full min-h-[44px] px-3 rounded-xl border bg-[#F6FAFA] font-mono text-sm tabular-nums ${
+                  abhaError ? 'border-[#DC2626]' : 'border-[#DAE6E6]'
+                }`}
               />
+              {abhaError && (
+                <p role="alert" className="text-[11px] font-medium text-[#DC2626] mt-1">
+                  {abhaError}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-[#4A6066] mb-1">

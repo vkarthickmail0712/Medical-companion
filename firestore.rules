@@ -598,5 +598,16 @@ service cloud.firestore {
         );
       allow delete: if isAdmin() && isValidId(alertId);
     }
+
+    // Immutable append-only DPDP Rule 6 audit trail (UPDATE and DELETE unconditionally denied)
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && incoming().actorUid == request.auth.uid
+        && incoming().keys().hasAll(['actorUid', 'action', 'resourceType', 'resourceId', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
   }
 }

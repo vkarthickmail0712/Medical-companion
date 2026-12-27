@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { CareHubSubTab } from '../care/CareHubView';
 import type { SupportJumpTab } from './CorporateHeaderMenu';
+import { USER_GUIDE_PDF_FILENAME, USER_GUIDE_PDF_URL } from './AppFlowchartsSection';
 
 const NEWSLETTER_KEY = 'manitha_neeyam_camps_newsletter_v1';
 const ADMIN_EMAIL = 'vkarthickmail0712@gmail.com';
@@ -181,10 +182,27 @@ export function CorporateFooter({ onNavigate, onNotify }: CorporateFooterProps) 
                 </button>
               </div>
             </div>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-white/80 pt-1">
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-white/80 pt-1">
+              <a
+                href={USER_GUIDE_PDF_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal-300 font-semibold hover:text-white underline underline-offset-2"
+              >
+                User Guide (PDF)
+              </a>
+              <a
+                href={USER_GUIDE_PDF_URL}
+                download={USER_GUIDE_PDF_FILENAME}
+                className="text-white/80 hover:text-teal-200"
+              >
+                Download PDF
+              </a>
+              <button type="button" onClick={() => onNavigate('seva')} className="hover:text-teal-200">Volunteers (₹0)</button>
               <button type="button" onClick={() => onNavigate('offers')} className="hover:text-teal-200">Offers &amp; Plans</button>
               <button type="button" onClick={() => onNavigate('decode')} className="hover:text-teal-200">Decode Hub</button>
               <button type="button" onClick={() => onNavigate('camps')} className="hover:text-teal-200">Camps</button>
+              <button type="button" onClick={() => onNavigate('support', 'faqs')} className="hover:text-teal-200">FAQs &amp; Flowcharts</button>
               <button type="button" onClick={() => onNavigate('support', 'reviews')} className="hover:text-teal-200">Reviews</button>
               <button type="button" onClick={() => onNavigate('support', 'social')} className="hover:text-teal-200">Social Handles</button>
               <button type="button" onClick={() => onNavigate('support', 'write')} className="hover:text-teal-200">Escalation</button>

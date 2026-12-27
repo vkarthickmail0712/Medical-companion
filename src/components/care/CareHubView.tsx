@@ -141,6 +141,7 @@ interface CareHubViewProps {
   onBookPhysioHome: () => void;
   onRequestFreeSeva?: (volunteerName?: string) => void;
   onOpenRecoveryTracker?: () => void;
+  onNavigateApp?: (tab: 'book' | 'recovery') => void;
   onNotify: (msg: string, tone?: 'ok' | 'alert') => void;
 }
 
@@ -155,6 +156,7 @@ export function CareHubView({
   onBookPhysioHome,
   onRequestFreeSeva,
   onOpenRecoveryTracker,
+  onNavigateApp,
   onNotify,
 }: CareHubViewProps) {
   const [chatDept, setChatDept] = useState<CareDepartment | null>(null);
@@ -338,7 +340,14 @@ export function CareHubView({
         />
       )}
 
-      {subTab === 'support' && <HelpSupportHubView initialSubTab={supportSubTab} onNotify={onNotify} />}
+      {subTab === 'support' && (
+        <HelpSupportHubView
+          initialSubTab={supportSubTab}
+          onNotify={onNotify}
+          onNavigateCare={onChangeSubTab}
+          onNavigateApp={onNavigateApp}
+        />
+      )}
 
       {subTab === 'decode' && (
         <DecodeHubView

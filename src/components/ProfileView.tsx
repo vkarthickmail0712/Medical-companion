@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { HOSPITALS, formatINR, formatStatusLabel, getServiceById } from '../data/catalog';
-import { isValidAbhaFormat } from '../lib/recoveryEngine';
+import { isValidAbhaFormat, normalizeAbhaInput } from '../lib/recoveryEngine';
 import type {
   AbhaIdentity,
   BookingRecord,
@@ -193,12 +193,13 @@ export function ProfileView({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanedAbha = abhaInput.trim();
+    const cleanedAbha = normalizeAbhaInput(abhaInput);
     if (cleanedAbha && !isValidAbhaFormat(cleanedAbha)) {
       setAbhaError('Use 14-digit ABHA format: XX-XXXX-XXXX-XXXX');
       onNotify?.('Check your 14-digit ABHA format (XX-XXXX-XXXX-XXXX).', 'alert');
       return;
     }
+    setAbhaInput(cleanedAbha);
     setAbhaError('');
     setSaving(true);
     try {
@@ -361,18 +362,19 @@ export function ProfileView({
                 <input
                   type="text"
                   placeholder="91-XXXX-XXXX-XXXX"
-                  maxLength={17}
+                  maxLength={20}
                   value={abhaInput}
                   onChange={(e) => {
                     setAbhaInput(e.target.value);
                     if (abhaError) setAbhaError('');
                   }}
+                  aria-invalid={Boolean(abhaError)}
                   className={`w-full min-h-[44px] px-3 rounded-xl border bg-[#F6FAFA] text-sm font-mono tabular-nums ${
                     abhaError ? 'border-[#DC2626]' : 'border-[#DAE6E6]'
                   }`}
                 />
                 {abhaError && (
-                  <p className="text-[11px] font-medium text-[#DC2626] mt-1">{abhaError}</p>
+                  <p role="alert" className="text-[11px] font-medium text-[#DC2626] mt-1">{abhaError}</p>
                 )}
               </div>
               <div>

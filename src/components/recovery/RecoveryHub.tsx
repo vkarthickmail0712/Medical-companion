@@ -126,6 +126,7 @@ export function RecoveryHub({
   onOpenHospitalGuide,
   onNotify,
 }: RecoveryHubProps) {
+  const demoRolesEnabled = !import.meta.env.PROD || import.meta.env.VITE_ENABLE_DEMO_ROLES === 'true';
   const [state, setState] = useState<PersistedRecoveryState>(loadInitialState);
   const [role, setRole] = useState<RecoveryRole>('patient');
   const [lang, setLang] = useState<PreferredLang>('en');
@@ -181,6 +182,14 @@ export function RecoveryHub({
   );
 
   const handleToggleTask = (caseId: string, taskKey: string, logDate: string) => {
+    const actorLabel =
+      role === 'patient'
+        ? patientNameDefault || 'Patient'
+        : role === 'caregiver'
+          ? 'Family Caregiver'
+          : role === 'hospital_submitter'
+            ? 'Hospital Nurse'
+            : 'Attender';
     setState((prev) => {
       const existing = prev.taskLogs.find(
         (l) => l.caseId === caseId && l.taskKey === taskKey && l.logDate === logDate,
@@ -188,7 +197,13 @@ export function RecoveryHub({
       const nextLogs = existing
         ? prev.taskLogs.map((l) =>
             l.id === existing.id
-              ? { ...l, completed: !l.completed, completedAtMs: Date.now(), loggedByRole: role }
+              ? {
+                  ...l,
+                  completed: !l.completed,
+                  completedAtMs: Date.now(),
+                  loggedByRole: role,
+                  loggedByName: actorLabel,
+                }
               : l,
           )
         : [
@@ -201,6 +216,7 @@ export function RecoveryHub({
               completed: true,
               completedAtMs: Date.now(),
               loggedByRole: role,
+              loggedByName: actorLabel,
             },
           ];
       return { ...prev, taskLogs: nextLogs };
@@ -820,30 +836,32 @@ export function RecoveryHub({
           </div>
         </div>
 
-        {/* Instant Role Switcher (all 5 demo roles) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#92400E] bg-[#FFFBEB] border border-amber-200 px-2 py-1 rounded-md whitespace-nowrap shrink-0">
-            Demo Mode
-          </span>
-          <span className="text-[11px] font-semibold text-[#4A6066] mr-1 whitespace-nowrap">
-            Switch Role:
-          </span>
-          {ROLE_OPTIONS.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setRole(id)}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                role === id
-                  ? 'bg-[#0F2429] text-white'
-                  : 'bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] hover:border-[#0F766E]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* Instant Role Switcher (gated off in production unless VITE_ENABLE_DEMO_ROLES=true) */}
+        {demoRolesEnabled && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#92400E] bg-[#FFFBEB] border border-amber-300 px-2.5 py-1 rounded-md whitespace-nowrap shrink-0">
+              DEMO MODE · Sandbox
+            </span>
+            <span className="text-[11px] font-semibold text-[#4A6066] mr-1 whitespace-nowrap">
+              Switch Role:
+            </span>
+            {ROLE_OPTIONS.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setRole(id)}
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                  role === id
+                    ? 'bg-[#0F2429] text-white'
+                    : 'bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] hover:border-[#0F766E]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Role-scoped workspace */}

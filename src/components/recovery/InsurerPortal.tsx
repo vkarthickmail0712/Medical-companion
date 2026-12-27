@@ -10,6 +10,7 @@ import {
   buildFhirClaimPacket,
   formatINRSimple,
   getSlaStatus,
+  validateNhcxClaimPacket,
 } from '../../lib/recoveryEngine';
 import type {
   ClaimLineItem,
@@ -259,11 +260,29 @@ export function InsurerPortal({
               </button>
             </div>
 
-            {showFhir && (
-              <pre className="rounded-xl bg-[#0F2429] text-teal-100 p-3 text-[11px] overflow-x-auto max-h-56 font-mono">
-                {JSON.stringify(buildFhirClaimPacket(activeClaim, activeCase), null, 2)}
-              </pre>
-            )}
+            {showFhir && (() => {
+              const packet = buildFhirClaimPacket(activeClaim, activeCase);
+              const check = validateNhcxClaimPacket(packet);
+              return (
+                <div className="space-y-2">
+                  <div
+                    className={`rounded-xl border px-3 py-2 text-[11px] font-semibold flex flex-wrap items-center justify-between gap-2 ${
+                      check.valid
+                        ? 'bg-[#E6F4F3] border-[#0F766E]/40 text-[#0F766E]'
+                        : 'bg-[#FEF2F2] border-red-300 text-[#DC2626]'
+                    }`}
+                  >
+                    <span>
+                      NHCX Check: HTTP {check.httpStatus} · outcome=&quot;{packet.outcome}&quot; · SLA {packet.acknowledgement.targetSlaSeconds}s
+                    </span>
+                    <span>{check.valid ? 'Ready (Valid ABHA & outcome)' : check.errors.join(' ')}</span>
+                  </div>
+                  <pre className="rounded-xl bg-[#0F2429] text-teal-100 p-3 text-[11px] overflow-x-auto max-h-56 font-mono">
+                    {JSON.stringify(packet, null, 2)}
+                  </pre>
+                </div>
+              );
+            })()}
 
             <div className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3 text-xs space-y-1">
               <div className="font-semibold text-[#0F2429]">{activeClaim.diagnosisText}</div>

@@ -20,6 +20,7 @@
 
 @layer base {
   html {
+    color-scheme: light;
     font-family: var(--font-sans);
     color: var(--color-ink);
     background-color: var(--color-canvas);

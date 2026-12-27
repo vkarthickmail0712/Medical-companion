@@ -230,6 +230,41 @@ function AppShell() {
     };
   }, []);
 
+  useEffect(() => {
+    const TAB_TITLES: Record<string, string> = {
+      book: 'Book a Hospital Companion',
+      hospitals: 'Care, Hospitals & Insurance Hub',
+      recovery: 'Post-Treatment Recovery & Claims',
+      records: 'ABHA Health Records & KYC',
+      track: 'Live Visit Tracking',
+      companion: 'Attender Shift Dashboard',
+      admin: 'Safety & Operations Desk',
+      profile: 'Patient Profile & Privacy',
+    };
+    const CARE_TITLES: Record<string, string> = {
+      guide: 'Clinical Departments & India Hospitals',
+      directory: 'Tamil Nadu & Chennai Hospitals',
+      camps: 'Free Health Camps',
+      calculator: 'Cost, Insurance & 10 km Calculator',
+      insurers: 'Insurance Policies & IT TPAs',
+      schemes: 'Government Health Schemes',
+      offers: 'Offers, Coupons & Plans',
+      seva: '100% Free Seva Volunteers',
+      decode: 'Decode Symptoms, Tests & Medicines',
+      updates: 'Data Updates Center',
+      library: 'Books & PhD References',
+      patterns: 'Top 30 Disease Trends',
+      ayush: 'AYUSH & Holistic Care',
+      wellness: 'Wellness & Vaccines',
+      support: 'About, FAQs, Reviews & Admin',
+    };
+    const sectionLabel =
+      tab === 'hospitals'
+        ? CARE_TITLES[careHubSubTab] || TAB_TITLES.hospitals
+        : TAB_TITLES[tab] || 'Manitha Neeyam';
+    document.title = `${sectionLabel} • Manitha Neeyam`;
+  }, [tab, careHubSubTab]);
+
   const [draft, setDraft] = useState<BookingDraft>({
     serviceType: 'hospital_escort',
     bookingMode: 'now',
@@ -678,6 +713,10 @@ function AppShell() {
   };
 
   const handleCreateBooking = async () => {
+    if (draft.pickupAddress.trim().length < 2) {
+      notify('Please enter a pickup address (at least 2 characters) before booking.', 'alert');
+      return;
+    }
     const selectedService = SERVICES.find((s) => s.id === draft.serviceType) || SERVICES[0];
     const selectedCompanion = companions.find((c) => c.id === draft.companionId) || companions[0];
     const selectedHospital = HOSPITALS.find((h) => h.name === draft.hospitalName) || HOSPITALS[0];
@@ -698,9 +737,10 @@ function AppShell() {
 
     const isSevaFree = Boolean(draft.sevaFreeWaiver);
     const grossFare = estimate.baseFare + estimate.addonsFare;
-    const effectiveDiscount = isSevaFree ? grossFare : estimate.discount;
-    const effectiveTotal = isSevaFree ? 0 : estimate.totalFare;
-    const effectivePaymentStatus: 'pending' | 'paid' = isSevaFree ? 'paid' : 'pending';
+    const effectiveDiscount = Math.min(500000, Math.max(0, isSevaFree ? grossFare : estimate.discount));
+    const effectiveTotal = isSevaFree ? 0 : Math.max(0, estimate.totalFare);
+    // Keep paymentStatus 'pending' on create to satisfy Firestore bookings create rule (totalFare === 0 marks Free Seva Waived)
+    const effectivePaymentStatus: 'pending' | 'paid' = 'pending';
     const noteBase = draft.notes.trim();
     const effectiveNotes = (
       isSevaFree && !noteBase.includes('FREE SEVA')
@@ -713,7 +753,7 @@ function AppShell() {
       patientUid: user?.uid || 'guest',
       patientName: (profile.displayName || user?.displayName || 'Patient').slice(0, 80),
       companionId: selectedCompanion.id,
-      companionName: isSevaFree ? `${selectedCompanion.name} (Seva Volunteer)` : selectedCompanion.name,
+      companionName: (isSevaFree ? `${selectedCompanion.name} (Seva Volunteer)` : selectedCompanion.name).slice(0, 80),
       serviceType: draft.serviceType,
       bookingMode: draft.bookingMode,
       durationType: draft.durationType,
@@ -899,7 +939,11 @@ function AppShell() {
       rating: Math.max(1, Math.min(5, rating)),
       reviewNote: reviewNote.slice(0, 400),
     });
-    notify('Payment recorded and review saved. Thank you.');
+    notify(
+      booking.totalFare === 0
+        ? 'Free Seva visit confirmed and review saved. Thank you.'
+        : 'Payment recorded and review saved. Thank you.',
+    );
   };
 
   const handleSendMessage = async (text: string, role: 'patient' | 'companion') => {
@@ -1285,6 +1329,12 @@ function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6FAFA] text-[#0F2429]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#0F766E] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Top Bar Contract: 1-line brand — concise nav links — 1 primary action */}
       <header className="sticky top-0 z-30 h-[56px] sm:h-[64px] bg-white/95 backdrop-blur-md border-b border-[#DAE6E6]">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
@@ -1331,7 +1381,7 @@ function AppShell() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 focus:outline-none">
         {!isOnline && (
           <div
             role="status"
@@ -1345,6 +1395,7 @@ function AppShell() {
         {toast && (
           <div
             role="status"
+            aria-live="polite"
             className={`fixed top-[68px] right-4 z-50 max-w-sm rounded-xl border px-4 py-3 shadow-lg flex items-center gap-2.5 text-sm font-medium transition-all ${
               toast.tone === 'alert'
                 ? 'bg-red-600 text-white border-red-700'
@@ -1377,47 +1428,7 @@ function AppShell() {
                     Book verified companions for outpatient visits, bedside sitting, blood/X-ray/urine tests, TPA insurance desks, medicines, and daily or weekly home care.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('patterns');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                  >
-                    India &amp; State Disease Patterns (Top 30)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('library');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                  >
-                    Study &amp; Research Hub
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('ayush');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                  >
-                    AYUSH &amp; Holistic Care
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('anatomy');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#0F766E]/40 hover:border-[#0F766E] bg-[#E6F4F3] text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                  >
-                    Body Anatomy &amp; Physiology
-                  </button>
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -1425,9 +1436,9 @@ function AppShell() {
                       setCareHubSubTab('decode');
                       setTab('hospitals');
                     }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#0F766E] bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[44px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors shadow-xs"
                   >
-                    Decode Center (7 Tabs)
+                    Open Decode Center
                   </button>
                   <button
                     type="button"
@@ -1435,29 +1446,89 @@ function AppShell() {
                       setCareHubSubTab('seva');
                       setTab('hospitals');
                     }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-emerald-300 hover:border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[44px] px-4 rounded-xl border border-emerald-300 hover:border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     Free Seva Volunteers (₹0)
                   </button>
+                  {activeBooking && activeBooking.status !== 'completed' && activeBooking.status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      onClick={() => setTab('track')}
+                      className="min-h-[44px] px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100 text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
+                    >
+                      <Navigation className="w-3.5 h-3.5" />
+                      Track visit ({activeBooking.id})
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs font-semibold text-[#0F766E]">
                   <button
                     type="button"
                     onClick={() => {
                       setCareHubSubTab('calculator');
                       setTab('hospitals');
                     }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#0F766E]/40 hover:border-[#0F766E] bg-[#F0FDFA] text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[36px] hover:underline whitespace-nowrap"
                   >
                     Cost &amp; 10 km Calculator
                   </button>
+                  <a
+                    href="/manitha-neeyam-user-guide.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[36px] inline-flex items-center hover:underline whitespace-nowrap"
+                  >
+                    User Guide (PDF)
+                  </a>
                   <button
                     type="button"
                     onClick={() => {
                       setCareHubSubTab('offers');
                       setTab('hospitals');
                     }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-amber-300 hover:border-amber-500 bg-[#FFFBEB] text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[36px] hover:underline whitespace-nowrap"
                   >
-                    Offers, Coupons &amp; Plans
+                    Offers &amp; Plans
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('patterns');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[36px] hover:underline whitespace-nowrap"
+                  >
+                    Disease Trends (Top 30)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('anatomy');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[36px] hover:underline whitespace-nowrap"
+                  >
+                    Anatomy &amp; Physiology
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('library');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[36px] hover:underline whitespace-nowrap"
+                  >
+                    Books &amp; PhD Hub
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCareHubSubTab('ayush');
+                      setTab('hospitals');
+                    }}
+                    className="min-h-[36px] hover:underline whitespace-nowrap"
+                  >
+                    AYUSH Care
                   </button>
                   <button
                     type="button"
@@ -1466,20 +1537,10 @@ function AppShell() {
                       setCareHubSubTab('support');
                       setTab('hospitals');
                     }}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-white text-[#0F2429] hover:text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="min-h-[36px] hover:underline whitespace-nowrap"
                   >
-                    FAQs, Reviews &amp; Mail Admin
+                    Reviews &amp; Mail Admin
                   </button>
-                  {activeBooking && activeBooking.status !== 'completed' && activeBooking.status !== 'cancelled' && (
-                    <button
-                      type="button"
-                      onClick={() => setTab('track')}
-                      className="min-h-[40px] px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100 text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
-                    >
-                      <Navigation className="w-3.5 h-3.5" />
-                      Track active visit ({activeBooking.id})
-                    </button>
-                  )}
                 </div>
               </div>
               <div className="lg:col-span-5">
@@ -1851,6 +1912,7 @@ function AppShell() {
               );
             }}
             onOpenRecoveryTracker={() => setTab('recovery')}
+            onNavigateApp={(nextTab) => setTab(nextTab)}
             onNotify={notify}
           />
         )}

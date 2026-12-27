@@ -217,8 +217,12 @@ export function HospitalPortal({
 
   const handleAssignSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const proto = protocols.find((p) => p.id === selProtoId) || publishedProtocols[0];
-    if (!proto || !patName.trim()) return;
+    const proto = publishedProtocols.find((p) => p.id === selProtoId);
+    if (!proto) {
+      onNotify('Select a clinically reviewed & published protocol before assigning.', 'alert');
+      return;
+    }
+    if (!patName.trim()) return;
     onPublishCase({
       ownerId: 'usr_patient',
       patientName: patName.trim(),
@@ -491,7 +495,7 @@ export function HospitalPortal({
               {drawerCase.logs.some((l) => l.woundPhotoDataUrl) && (
                 <div className="space-y-2">
                   <div className="text-xs font-semibold text-[#0F2429]">
-                    Private Wound Photo (access logged in DPDP audit trail)
+                    Private Wound Photo (access logged in DPDP audit trail · zero public URL / no anonymous GET)
                   </div>
                   {drawerCase.logs
                     .filter((l) => l.woundPhotoDataUrl)

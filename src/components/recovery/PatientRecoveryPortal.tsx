@@ -25,6 +25,7 @@ import {
   Upload,
   UserPlus,
   Users,
+  Volume2,
   X,
 } from 'lucide-react';
 import { I18N_LABELS } from '../../data/recoveryProtocols';
@@ -208,6 +209,8 @@ export function PatientRecoveryPortal({
   const [expReceipt, setExpReceipt] = useState('');
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [showPrintSummary, setShowPrintSummary] = useState(false);
+  const [showErCard, setShowErCard] = useState(false);
+  const [speakingEr, setSpeakingEr] = useState(false);
 
   // Onboarding state
   const [onboardTab, setOnboardTab] = useState<'manual' | 'uhid' | 'upload'>('manual');
@@ -404,8 +407,11 @@ export function PatientRecoveryPortal({
 
   const handleCreateOnboardingCase = (e: React.FormEvent) => {
     e.preventDefault();
-    const chosenProto = protocols.find((p) => p.id === selProtocolId) || publishedProtocols[0];
-    if (!chosenProto) return;
+    const chosenProto = publishedProtocols.find((p) => p.id === selProtocolId);
+    if (!chosenProto) {
+      onNotify('Only clinically reviewed and published protocols are available for patient onboarding.', 'alert');
+      return;
+    }
     const ts = new Date(procDateTime).getTime();
     if (!Number.isFinite(ts) || ts > Date.now() + 5 * 60 * 1000) {
       onNotify('Procedure or diagnosis date/time must be in the past or present (not a future date).', 'alert');
@@ -498,7 +504,7 @@ export function PatientRecoveryPortal({
               key={code}
               type="button"
               onClick={() => onChangeLang(code)}
-              className={`min-h-[36px] px-2.5 rounded-lg font-medium transition-colors ${
+              className={`min-h-[44px] px-3 rounded-lg font-medium transition-colors ${
                 lang === code
                   ? 'bg-[#0F766E] text-white'
                   : 'bg-[#F6FAFA] text-[#4A6066] hover:bg-[#EEF4F4]'
@@ -509,6 +515,31 @@ export function PatientRecoveryPortal({
           ))}
         </div>
       </div>
+
+      {/* Persistent Active Patient Name Banner (AT-002: prevents wrong-patient logging) */}
+      {activeCase && (
+        <div
+          role="region"
+          aria-label="Active patient context"
+          className="rounded-xl bg-[#0F2429] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <div className="min-w-0">
+            <span className="text-teal-200 font-medium">{t.caringFor}: </span>
+            <strong className="font-display text-sm font-bold text-white">{activeCase.patientName}</strong>
+            <span className="text-teal-100/80 ml-2 tabular-nums">
+              · {activeCase.uhid} · {elapsed.label}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowErCard(true)}
+            className="min-h-[44px] px-3.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+          >
+            <Volume2 className="w-4 h-4" />
+            <span>{t.erVoiceCard}</span>
+          </button>
+        </div>
+      )}
 
       {/* Sub-navigation bar (thumb-friendly scrollable) */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -536,42 +567,59 @@ export function PatientRecoveryPortal({
         ))}
       </div>
 
-      {/* SMART RED-FLAG ESCALATION BANNER */}
+      {/* STICKY NON-DISMISSIBLE RED-FLAG ESCALATION BANNER (UI-056 & UI-414) */}
       {latestRedFlag && (
         <div
           role="alert"
-          className="rounded-2xl bg-[#DC2626] text-white p-4 sm:p-5 space-y-3 shadow-sm"
+          className="sticky top-[56px] sm:top-[64px] z-20 rounded-2xl bg-[#DC2626] text-white p-4 sm:p-5 space-y-3 shadow-lg border border-red-800"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-6 h-6 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <div className="font-display text-base font-bold">
-                Urgent Symptom Alert — Immediate Review Recommended
+              <div className="font-display text-sm sm:text-base font-bold leading-snug break-words whitespace-normal">
+                {t.redFlagTitle}
               </div>
-              <p className="text-xs sm:text-sm text-red-50 mt-0.5">
-                Trigger: {latestRedFlag.redFlagSummary || activeCase?.escalationReason || 'High-risk symptom logged'}. Your hospital care team has been notified.
+              <p className="text-xs sm:text-sm text-red-50 mt-1 leading-relaxed break-words whitespace-normal">
+                {lang === 'en'
+                  ? `${latestRedFlag.redFlagSummary || t.redFlagDefault} Your hospital care team has been notified.`
+                  : `${t.redFlagDefault}${latestRedFlag.temperatureF >= 100.4 ? ` (${latestRedFlag.temperatureF}°F)` : ''}`}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <a
-              href={`tel:${activeCase?.careTeamPhone || '+914428293333'}`}
+              href="tel:108"
               className="min-h-[44px] px-4 rounded-xl bg-white text-[#DC2626] text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Phone className="w-4 h-4" />
+              {t.call108}
+            </a>
+            <a
+              href={`tel:${activeCase?.careTeamPhone || '+914428293333'}`}
+              className="min-h-[44px] px-4 rounded-xl bg-red-900 hover:bg-red-950 text-white text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Phone className="w-4 h-4" />
               {t.callSurgeon}
             </a>
             <button
               type="button"
-              onClick={onBookTeleconsult}
+              onClick={() => setShowErCard(true)}
               className="min-h-[44px] px-4 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Volume2 className="w-4 h-4" />
+              {t.erVoiceCard}
+            </button>
+            <button
+              type="button"
+              onClick={onBookTeleconsult}
+              className="min-h-[44px] px-4 rounded-xl border border-red-200/80 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
             >
               {t.urgentTeleconsult}
             </button>
             <button
               type="button"
               onClick={onFindEr}
-              className="min-h-[44px] px-4 rounded-xl border border-red-200/70 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded-xl border border-red-200/80 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
             >
               {t.nearestEr}
             </button>
@@ -894,14 +942,27 @@ export function PatientRecoveryPortal({
                   ) : (
                     medsForDay.map((med) => {
                       const key = `med:${med.id}`;
-                      const done = isTaskDone(key);
+                      const logEntry = activeCaseLogs.find(
+                        (l) => l.taskKey === key && l.logDate === logDateKey && l.completed,
+                      );
+                      const done = Boolean(logEntry);
+                      const givenTime = logEntry?.completedAtMs
+                        ? new Date(logEntry.completedAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                        : '';
+                      const givenBy =
+                        logEntry?.loggedByName ||
+                        (logEntry?.loggedByRole === 'caregiver'
+                          ? 'Family Caregiver'
+                          : logEntry?.loggedByRole === 'hospital_submitter'
+                            ? 'Hospital Nurse'
+                            : activeCase.patientName);
                       return (
                         <button
                           key={med.id}
                           type="button"
                           disabled={isCaregiver}
                           onClick={() => onToggleTask(activeCase.id, key, logDateKey)}
-                          className="w-full text-left px-4 sm:px-5 py-3.5 flex items-start gap-3 hover:bg-[#F6FAFA] disabled:hover:bg-transparent transition-colors"
+                          className="w-full min-h-[56px] text-left px-4 sm:px-5 py-3.5 flex items-start gap-3 hover:bg-[#F6FAFA] disabled:hover:bg-transparent transition-colors"
                         >
                           {done ? (
                             <CheckCircle2 className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5" />
@@ -915,6 +976,11 @@ export function PatientRecoveryPortal({
                             <div className="text-xs text-[#4A6066] mt-0.5 tabular-nums">
                               {med.frequencyLabel} · {med.scheduledTimes.join(', ')}
                             </div>
+                            {done && givenTime && (
+                              <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-900 tabular-nums">
+                                Given by {givenBy} at {givenTime} · Do not re-dose
+                              </div>
+                            )}
                             {med.notes && (
                               <div className="text-[11px] text-[#4A6066] mt-1">{med.notes}</div>
                             )}
@@ -1073,15 +1139,16 @@ export function PatientRecoveryPortal({
                   {painScore} / 10 {painScore <= 2 ? '· Minimal' : painScore <= 5 ? '· Mild–Moderate' : painScore <= 7 ? '· Strong' : '· Severe'}
                 </span>
               </div>
-              <div className="grid grid-cols-10 gap-1">
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
                   <button
                     key={num}
                     type="button"
                     disabled={isCaregiver}
                     aria-label={`Set pain score to ${num}`}
+                    aria-pressed={painScore === num}
                     onClick={() => setPainScore(num)}
-                    className={`min-h-[40px] rounded-lg text-xs font-bold tabular-nums border transition-colors ${
+                    className={`min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold tabular-nums border transition-colors ${
                       painScore === num
                         ? num >= 8
                           ? 'bg-[#DC2626] text-white border-[#DC2626]'
@@ -1163,21 +1230,22 @@ export function PatientRecoveryPortal({
                 </select>
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Bleeding or Oozing</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="sm:col-span-2 space-y-2">
+                <label className="block text-xs font-medium text-[#4A6066]">Bleeding or Oozing</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {([
-                    ['none', 'None'],
-                    ['clear_pink', 'Clear / Light Pink'],
-                    ['active_bleeding', 'Active Bleeding'],
+                    ['none', 'None (dry)'],
+                    ['clear_pink', 'Small pink spot (normal ooze)'],
+                    ['active_bleeding', 'Soaking gauze (active bleeding)'],
                     ['pus', 'Pus / Foul Odor'],
                   ] as const).map(([val, label]) => (
                     <button
                       key={val}
                       type="button"
                       disabled={isCaregiver}
+                      aria-pressed={bleeding === val}
                       onClick={() => setBleeding(val)}
-                      className={`min-h-[44px] px-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+                      className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors text-left sm:text-center leading-snug ${
                         bleeding === val
                           ? val === 'active_bleeding' || val === 'pus'
                             ? 'bg-[#DC2626] text-white border-[#DC2626]'
@@ -1189,6 +1257,11 @@ export function PatientRecoveryPortal({
                     </button>
                   ))}
                 </div>
+                {bleeding === 'active_bleeding' && (
+                  <p role="alert" className="rounded-xl bg-[#FEF2F2] border border-red-300 px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+                    Apply firm clean-gauze pressure for 10–15 minutes and call your surgeon or 108 / ER immediately if soaking continues.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -1262,7 +1335,7 @@ export function PatientRecoveryPortal({
                     {photoLabel ? `Attached: ${photoLabel.slice(0, 18)}` : 'Optional Wound Photo'}
                   </button>
                   <span className="text-[11px] text-[#4A6066]">
-                    Private to you &amp; your care team · JPG/PNG, max 4 MB
+                    Private local session only (no public URL) · JPG/PNG, max 4 MB
                   </span>
                 </div>
 
@@ -1369,14 +1442,31 @@ export function PatientRecoveryPortal({
                         {claim.hospitalName} · {claim.claimType.replace('_', ' ')} · ICD-10 {claim.icd10Code}
                       </p>
                     </div>
-                    <div className="text-left sm:text-right">
+                    <div className="text-left sm:text-right space-y-1">
+                      {(() => {
+                        const hasOpenQuery = claim.queries.some((q) => q.status === 'open');
+                        const nextOwner = hasOpenQuery
+                          ? { label: 'Action Needed: You', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-red-300' }
+                          : claim.claimStatus === 'preauth_submitted' || claim.claimStatus === 'discharge_filed'
+                            ? { label: 'Next: Insurer', cls: 'bg-[#E6F4F3] text-[#0F766E] border-[#0F766E]/30' }
+                            : claim.claimStatus === 'approved' || claim.claimStatus === 'partial_approved' || claim.claimStatus === 'settled'
+                              ? { label: 'Next: Completed', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+                              : { label: 'Next: Hospital', cls: 'bg-[#F6FAFA] text-[#0F2429] border-[#DAE6E6]' };
+                        return (
+                          <div className="flex sm:justify-end">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${nextOwner.cls}`}>
+                              Who Acts Next · {nextOwner.label}
+                            </span>
+                          </div>
+                        );
+                      })()}
                       <div className={`text-xs font-semibold tabular-nums ${
                         sla.tone === 'overdue' ? 'text-[#DC2626]' : sla.tone === 'warn' ? 'text-amber-700' : 'text-[#0F766E]'
                       }`}>
                         <Clock className="w-3.5 h-3.5 inline mr-1" />
                         {claim.queries.some((q) => q.status === 'open')
-                          ? 'Action needed from you / hospital'
-                          : `Target decision: ${sla.label}`}
+                          ? 'Upload requested doc to resume SLA clock'
+                          : `${claim.claimType === 'discharge_final' ? 'IRDAI 3h Discharge SLA' : 'IRDAI 1h Pre-Auth SLA'}: ${sla.label}`}
                       </div>
                       <div className="text-sm font-bold text-[#0F2429] tabular-nums mt-1">
                         Claimed {formatINRSimple(claim.claimedAmount)}
@@ -1680,7 +1770,7 @@ export function PatientRecoveryPortal({
                             setExpAmount(String(ex.amount));
                             setExpReceipt(ex.receiptName);
                           }}
-                          className="min-h-[34px] px-2.5 rounded-lg border border-[#DAE6E6] bg-[#F6FAFA] hover:border-[#0F766E] text-[#0F2429] font-semibold"
+                          className="min-h-[44px] px-3 rounded-lg border border-[#DAE6E6] bg-[#F6FAFA] hover:border-[#0F766E] text-[#0F2429] font-semibold"
                         >
                           Edit
                         </button>
@@ -1695,7 +1785,7 @@ export function PatientRecoveryPortal({
                             }
                             onDeleteExpense(ex.id);
                           }}
-                          className="min-h-[34px] px-2.5 rounded-lg border border-red-200 bg-[#FEF2F2] text-[#DC2626] font-semibold"
+                          className="min-h-[44px] px-3 rounded-lg border border-red-200 bg-[#FEF2F2] text-[#DC2626] font-semibold"
                         >
                           Delete
                         </button>
@@ -1981,7 +2071,7 @@ export function PatientRecoveryPortal({
                       <button
                         type="button"
                         onClick={() => onRevokeCaregiver(activeCase.id, cg.id)}
-                        className="min-h-[34px] px-2.5 rounded-lg border border-red-200 bg-[#FEF2F2] hover:bg-red-100 text-[#DC2626] font-semibold"
+                        className="min-h-[44px] px-3 rounded-lg border border-red-200 bg-[#FEF2F2] hover:bg-red-100 text-[#DC2626] font-semibold"
                       >
                         Revoke
                       </button>
@@ -2037,6 +2127,106 @@ export function PatientRecoveryPortal({
           )}
         </div>
       )}
+      {/* 5-Line ER Voice Readout Card Modal (AT-054) */}
+      {showErCard && activeCase && (() => {
+        const recentGiven = activeCaseLogs
+          .filter((l) => l.taskKey.startsWith('med:') && l.completed)
+          .sort((a, b) => (b.completedAtMs || 0) - (a.completedAtMs || 0))
+          .slice(0, 3)
+          .map((l) => {
+            const medId = l.taskKey.replace('med:', '');
+            const med = activeCase.medications.find((m) => m.id === medId);
+            const ts = l.completedAtMs
+              ? new Date(l.completedAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : '';
+            return med ? `${med.drugName} ${med.dosage}${ts ? ` (${ts})` : ''}` : `Dose logged${ts ? ` (${ts})` : ''}`;
+          });
+        const lines = [
+          `1. Patient: ${activeCase.patientName} (${activeCase.uhid})`,
+          `2. Procedure / Condition: ${activeCase.diagnosisText}`,
+          `3. Time Post-Op: ${elapsed.hoursElapsed} hours (${elapsed.label})`,
+          `4. Meds Given Recently: ${recentGiven.length > 0 ? recentGiven.join('; ') : 'None logged today'}`,
+          `5. Trigger / Notes: ${latestRedFlag?.redFlagSummary || 'Routine emergency check'} · Verify allergies on patient profile`,
+        ];
+        const handleSpeak = () => {
+          if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+            onNotify('Voice readout is unavailable in this browser.', 'alert');
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(lines.join('. '));
+          utter.lang = lang === 'ta' ? 'ta-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
+          utter.rate = 0.95;
+          utter.onstart = () => setSpeakingEr(true);
+          utter.onend = () => setSpeakingEr(false);
+          utter.onerror = () => setSpeakingEr(false);
+          window.speechSynthesis.speak(utter);
+        };
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="5-Line ER Voice Readout Card"
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs p-4 flex items-center justify-center"
+          >
+            <div className="w-full max-w-lg rounded-2xl bg-white border-2 border-[#DC2626] p-5 sm:p-6 space-y-4 shadow-2xl">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#DC2626]">
+                    5-Line ER Voice Readout Card
+                  </div>
+                  <h3 className="font-display text-lg font-extrabold text-[#0F2429] mt-0.5">
+                    Read aloud to 108 / Emergency Triage
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
+                    }
+                    setSpeakingEr(false);
+                    setShowErCard(false);
+                  }}
+                  aria-label="Close ER readout card"
+                  className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#EEF4F4] flex items-center justify-center text-[#4A6066]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <ol className="space-y-2 rounded-xl bg-[#FEF2F2] border border-red-200 p-4 text-sm font-medium text-[#0F2429]">
+                {lines.map((line) => (
+                  <li key={line} className="leading-snug">{line}</li>
+                ))}
+              </ol>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleSpeak}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-bold inline-flex items-center gap-2"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  {speakingEr ? 'Speaking...' : 'Speak Readout Aloud'}
+                </button>
+                <a
+                  href="tel:108"
+                  className="min-h-[44px] px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold inline-flex items-center gap-2"
+                >
+                  <Phone className="w-4 h-4" />
+                  {t.call108}
+                </a>
+                <a
+                  href={`tel:${activeCase.careTeamPhone || '+914428293333'}`}
+                  className="min-h-[44px] px-4 rounded-xl border border-[#DAE6E6] text-[#0F2429] text-xs font-bold inline-flex items-center gap-2"
+                >
+                  <Phone className="w-4 h-4" />
+                  {t.callSurgeon}
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

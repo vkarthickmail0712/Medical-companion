@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowRight,
   CheckCircle2,
+  Download,
+  FileText,
   HandHeart,
   Heart,
   MapPin,
   Search,
   ShieldCheck,
+  Trash2,
   UserPlus,
 } from 'lucide-react';
+import { USER_GUIDE_PDF_FILENAME, USER_GUIDE_PDF_URL } from '../shared/AppFlowchartsSection';
 import {
   SEEDED_SEVA_VOLUNTEERS,
   SEVA_SKILL_OPTIONS,
@@ -33,6 +39,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
 
   const [query, setQuery] = useState('');
   const [langFilter, setLangFilter] = useState<'All' | 'Tamil' | 'English' | 'Hindi'>('All');
+  const [flowMode, setFlowMode] = useState<'family' | 'volunteer'>('family');
   const [showSignup, setShowSignup] = useState(false);
 
   // Signup form state
@@ -112,6 +119,17 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
     onNotify?.(`Thank you, ${newVol.name}! Your Free Seva Volunteer profile is now listed.`);
   };
 
+  const handleRemoveVolunteer = (id: string, name: string) => {
+    const next = communityVolunteers.filter((v) => v.id !== id);
+    setCommunityVolunteers(next);
+    try {
+      localStorage.setItem(VOLUNTEER_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    onNotify?.(`Removed ${name} from your local volunteer list.`);
+  };
+
   return (
     <div className="space-y-5">
       {/* Warm Mission Hero */}
@@ -133,7 +151,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             <button
               type="button"
               onClick={() => onRequestFreeSeva()}
-              className="min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <Heart className="w-3.5 h-3.5" />
               Request Free Support (₹0)
@@ -141,11 +159,92 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             <button
               type="button"
               onClick={() => setShowSignup((v) => !v)}
-              className="min-h-[42px] px-4 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[#0F2429] text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[#0F2429] text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <UserPlus className="w-3.5 h-3.5 text-[#0F766E]" />
               {showSignup ? 'Hide Volunteer Form' : 'Join as Seva Volunteer'}
             </button>
+            <a
+              href={USER_GUIDE_PDF_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#0F2429] hover:bg-[#0F766E] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Guide PDF
+            </a>
+            <a
+              href={USER_GUIDE_PDF_URL}
+              download={USER_GUIDE_PDF_FILENAME}
+              aria-label="Download Volunteer and App Guide PDF"
+              title="Download PDF Guide"
+              className="min-h-[44px] min-w-[44px] rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[#0F766E] inline-flex items-center justify-center"
+            >
+              <Download className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+
+        {/* Visual 4-Step Flowchart Inside Volunteer Module */}
+        <div className="rounded-xl bg-[#F6FAFA] border border-[#DAE6E6] p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#0F2429]">
+              How the Volunteer Module Works (Flowchart)
+            </span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFlowMode('family')}
+                className={`min-h-[36px] px-3 rounded-lg text-[11px] font-semibold border transition-colors ${
+                  flowMode === 'family'
+                    ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                    : 'bg-white text-[#4A6066] border-[#DAE6E6]'
+                }`}
+              >
+                For Families (₹0 Help)
+              </button>
+              <button
+                type="button"
+                onClick={() => setFlowMode('volunteer')}
+                className={`min-h-[36px] px-3 rounded-lg text-[11px] font-semibold border transition-colors ${
+                  flowMode === 'volunteer'
+                    ? 'bg-[#0F2429] text-white border-[#0F2429]'
+                    : 'bg-white text-[#4A6066] border-[#DAE6E6]'
+                }`}
+              >
+                For Volunteers (Join)
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-11 gap-1.5 items-stretch">
+            {(flowMode === 'family'
+              ? [
+                  ['STEP 1', 'Pick Volunteer', 'Filter by area or language'],
+                  ['STEP 2', 'Tap Request ₹0', 'Free Seva Waiver applied'],
+                  ['STEP 3', 'Confirm Start OTP', 'Safe arrival check-in'],
+                  ['STEP 4', 'Desk & Queue Aid', 'Share feedback after visit'],
+                ]
+              : [
+                  ['JOIN 1', 'Click Join Form', 'Open zero-fee signup'],
+                  ['JOIN 2', 'Add Locality & Hours', 'Weekdays or weekends'],
+                  ['JOIN 3', 'Pick Seva Skills', 'OPD, forms, wheelchair'],
+                  ['JOIN 4', 'Serve Safely', 'Non-clinical · call 108 in ER'],
+                ]
+            ).map(([tag, title, sub], idx) => (
+              <div key={tag} className="contents">
+                <div className="lg:col-span-2 rounded-lg bg-white border border-[#DAE6E6] px-3 py-2.5">
+                  <div className="text-[9px] font-extrabold text-[#0F766E] tracking-wider">{tag}</div>
+                  <div className="text-xs font-bold text-[#0F2429] mt-0.5">{title}</div>
+                  <div className="text-[11px] text-[#4A6066]">{sub}</div>
+                </div>
+                {idx < 3 && (
+                  <div aria-hidden="true" className="lg:col-span-1 flex items-center justify-center text-[#0F766E]">
+                    <ArrowRight className="hidden lg:block w-4 h-4" />
+                    <ArrowDown className="lg:hidden w-3.5 h-3.5" />
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -157,7 +256,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
                 key={lang}
                 type="button"
                 onClick={() => setLangFilter(lang)}
-                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors ${
+                className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold transition-colors ${
                   langFilter === lang
                     ? 'bg-[#0F2429] text-white'
                     : 'bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] hover:border-[#0F766E]'
@@ -174,7 +273,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search area, skill or name…"
-              className="w-full min-h-[36px] pl-8 pr-3 rounded-lg border border-[#DAE6E6] bg-[#F6FAFA] text-xs text-[#0F2429]"
+              className="w-full min-h-[44px] pl-8 pr-3 rounded-lg border border-[#DAE6E6] bg-[#F6FAFA] text-xs text-[#0F2429]"
             />
           </div>
         </div>
@@ -338,14 +437,27 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onRequestFreeSeva(v)}
-              className="min-h-[40px] w-full rounded-xl bg-[#F0FDFA] hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200 hover:border-[#0F766E] text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5"
-            >
-              <HandHeart className="w-3.5 h-3.5" />
-              Request {v.name.split(' ')[0]} · ₹0 Free
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onRequestFreeSeva(v)}
+                className="min-h-[44px] flex-1 rounded-xl bg-[#F0FDFA] hover:bg-[#0F766E] text-[#0F766E] hover:text-white border border-teal-200 hover:border-[#0F766E] text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5"
+              >
+                <HandHeart className="w-3.5 h-3.5" />
+                Request {v.name.split(' ')[0]} · ₹0 Free
+              </button>
+              {v.isCommunityJoined && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveVolunteer(v.id, v.name)}
+                  aria-label={`Remove ${v.name}`}
+                  title="Remove local signup"
+                  className="min-h-[44px] min-w-[44px] rounded-xl border border-red-200 bg-[#FEF2F2] hover:bg-red-100 text-[#DC2626] inline-flex items-center justify-center shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </article>
         ))}
         {filteredVolunteers.length === 0 && (

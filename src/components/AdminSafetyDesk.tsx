@@ -108,6 +108,41 @@ export function AdminSafetyDesk({
 
       {subTab === 'ops' && (
         <div className="space-y-5">
+          {/* Per-Booking Unit Economics Margin Verification */}
+          <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-base font-semibold text-[#0F2429]">
+                  Per-Booking Unit Economics (Standard Paid Visit)
+                </h3>
+                <p className="text-xs text-[#4A6066]">
+                  Customer Price − Companion Payout − Support/KYC Overhead = Gross Contribution Margin. Free Seva (₹0) visits are donor/volunteer-subsidized separately.
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#0F766E] bg-[#E6F4F3] px-3 py-1.5 rounded-lg tabular-nums self-start">
+                Healthy Margin: +₹220 / visit (22%)
+              </span>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs tabular-nums">
+              <div className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3">
+                <div className="text-[#4A6066]">Avg. Customer Price (4h)</div>
+                <div className="font-display text-lg font-bold text-[#0F2429] mt-0.5">₹1,000</div>
+              </div>
+              <div className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3">
+                <div className="text-[#4A6066]">Companion Payout (68%)</div>
+                <div className="font-display text-lg font-bold text-[#0F2429] mt-0.5">−₹680</div>
+              </div>
+              <div className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3">
+                <div className="text-[#4A6066]">Support, KYC &amp; Safety</div>
+                <div className="font-display text-lg font-bold text-[#0F2429] mt-0.5">−₹100</div>
+              </div>
+              <div className="rounded-xl bg-[#E6F4F3] border border-[#0F766E]/30 p-3">
+                <div className="text-[#0F766E] font-medium">Gross Margin (&gt; ₹0)</div>
+                <div className="font-display text-lg font-bold text-[#0F766E] mt-0.5">+₹220 (22%)</div>
+              </div>
+            </div>
+          </div>
+
           {/* SOS Alerts Queue */}
           <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2">

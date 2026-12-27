@@ -136,9 +136,40 @@ export function getSlaStatus(dueAtMs: number, nowMs = Date.now()): {
   };
 }
 
+export function normalizeAbhaInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 14);
+  if (digits.length !== 14) return raw.trim();
+  return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
+}
+
 export function isValidAbhaFormat(abha: string): boolean {
   if (!abha.trim()) return false;
-  return /^\d{2}-\d{4}-\d{4}-\d{4}$/.test(abha.trim());
+  return /^\d{2}-\d{4}-\d{4}-\d{4}$/.test(normalizeAbhaInput(abha));
+}
+
+export function validateNhcxClaimPacket(packet: {
+  outcome?: unknown;
+  acknowledgement?: { targetSlaSeconds?: unknown; status?: unknown };
+  patient?: { identifier?: { value?: unknown } };
+}): { valid: boolean; errors: string[]; httpStatus: 202 | 422 } {
+  const errors: string[] = [];
+  const allowedOutcomes = new Set(['complete', 'partial', 'error', 'queued']);
+  if (typeof packet.outcome !== 'string' || !allowedOutcomes.has(packet.outcome.trim())) {
+    errors.push('Mandatory ClaimResponse.outcome must be queued, complete, partial, or error.');
+  }
+  const sla = Number(packet.acknowledgement?.targetSlaSeconds);
+  if (!Number.isFinite(sla) || sla <= 0 || sla > 30) {
+    errors.push('Acknowledgement SLA must be queued in 30 seconds or less.');
+  }
+  const abhaVal = String(packet.patient?.identifier?.value ?? '').trim();
+  if (!isValidAbhaFormat(abhaVal)) {
+    errors.push('Valid 14-digit ABHA identifier (XX-XXXX-XXXX-XXXX) is required.');
+  }
+  return {
+    valid: errors.length === 0,
+    errors,
+    httpStatus: errors.length === 0 ? 202 : 422,
+  };
 }
 
 export function buildFhirClaimPacket(claim: InsuranceClaim, patientCase?: PatientRecoveryCase) {
@@ -154,6 +185,7 @@ export function buildFhirClaimPacket(claim: InsuranceClaim, patientCase?: Patien
           : 'queued';
   const acknowledgement = {
     status: outcome === 'queued' ? 'queued' : 'acknowledged',
+    httpCode: 202,
     targetSlaSeconds: 30,
     acknowledgedAt: outcome === 'queued' ? null : new Date(claim.updatedAtMs).toISOString(),
   };
