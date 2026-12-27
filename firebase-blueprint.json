@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private patient and family member profile containing medical context and emergency contacts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "age": { "type": "number" },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "allergies": { "type": "string", "maxLength": 240 },
+        "mobilityNeeds": { "type": "string", "maxLength": 120 },
+        "preferredHospital": { "type": "string", "maxLength": 120 },
+        "homeAddress": { "type": "string", "maxLength": 220 },
+        "emergencyContactName": { "type": "string", "maxLength": 80 },
+        "emergencyContactPhone": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "Companion": {
+      "title": "Companion",
+      "description": "Public directory profile of a verified health companion or hospital attender (contains no personal PII).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "roleTitle": { "type": "string", "maxLength": 80 },
+        "avatarUrl": { "type": "string", "maxLength": 300 },
+        "rating": { "type": "number" },
+        "totalVisits": { "type": "number" },
+        "yearsExperience": { "type": "number" },
+        "languages": { "type": "array" },
+        "certifications": { "type": "array" },
+        "specialties": { "type": "array" },
+        "hourlyRate": { "type": "number" },
+        "dailyRate": { "type": "number" },
+        "weeklyRate": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "area": { "type": "string", "maxLength": 80 },
+        "available": { "type": "boolean" },
+        "kycVerified": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "badgeNumber": { "type": "string", "maxLength": 40 },
+        "providerUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "roleTitle", "hourlyRate", "available", "kycVerified", "isPublic", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "On-demand or scheduled hospital attender / health companion booking with live status, OTP, care milestones, vitals, and rating.",
+      "type": "object",
+      "properties": {
+        "patientUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "companionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companionName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "companionProviderUid": { "type": "string", "maxLength": 128 },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "hospital_escort",
+            "family_sitter",
+            "diagnostic_aid",
+            "insurance_desk",
+            "pharmacy_errands",
+            "home_care",
+            "urgent_assist"
+          ]
+        },
+        "bookingMode": { "type": "string", "enum": ["now", "scheduled"] },
+        "durationType": { "type": "string", "enum": ["hourly", "daily", "weekly", "custom"] },
+        "durationValue": { "type": "number" },
+        "scheduledDate": { "type": "string", "maxLength": 40 },
+        "scheduledSlot": { "type": "string", "maxLength": 40 },
+        "pickupAddress": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "hospitalName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "hospitalLat": { "type": "number" },
+        "hospitalLng": { "type": "number" },
+        "addons": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "mobilityNeed": { "type": "string", "maxLength": 60 },
+        "paymentMethod": { "type": "string", "enum": ["upi", "card", "wallet", "cash"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid"] },
+        "baseFare": { "type": "number" },
+        "addonsFare": { "type": "number" },
+        "discount": { "type": "number" },
+        "totalFare": { "type": "number" },
+        "startOtp": { "type": "string", "pattern": "^[0-9]{4}$" },
+        "endOtp": { "type": "string", "pattern": "^[0-9]{4}$" },
+        "status": {
+          "type": "string",
+          "enum": ["requested", "assigned", "en_route", "arrived", "in_progress", "completed", "cancelled"]
+        },
+        "milestones": { "type": "array" },
+        "vitalsBp": { "type": "string", "maxLength": 24 },
+        "vitalsTemp": { "type": "string", "maxLength": 24 },
+        "vitalsSpo2": { "type": "string", "maxLength": 24 },
+        "vitalsPulse": { "type": "string", "maxLength": 24 },
+        "doctorNotes": { "type": "string", "maxLength": 1000 },
+        "prescriptionSummary": { "type": "string", "maxLength": 1000 },
+        "rating": { "type": "number" },
+        "reviewNote": { "type": "string", "maxLength": 400 },
+        "shareCode": { "type": "string", "maxLength": 20 },
+        "etaMinutes": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "patientUid",
+        "patientName",
+        "companionId",
+        "companionName",
+        "serviceType",
+        "bookingMode",
+        "durationType",
+        "durationValue",
+        "pickupAddress",
+        "hospitalName",
+        "paymentMethod",
+        "paymentStatus",
+        "totalFare",
+        "startOtp",
+        "endOtp",
+        "status",
+        "milestones",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingMessage": {
+      "title": "BookingMessage",
+      "description": "In-app masked chat message scoped under a parent booking.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderRole": { "type": "string", "enum": ["patient", "companion", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "SosAlert": {
+      "title": "SosAlert",
+      "description": "Emergency SOS panic alert triggered during care with GPS coordinates for safety desk and emergency contacts.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "maxLength": 64 },
+        "patientUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "companionName": { "type": "string", "maxLength": 80 },
+        "locationLabel": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "emergencyContactPhone": { "type": "string", "maxLength": 24 },
+        "message": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["active", "acknowledged", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientUid", "patientName", "locationLabel", "lat", "lng", "status", "createdAt", "updatedAt"]
+    },
+    "HealthRecord": {
+      "title": "HealthRecord",
+      "description": "Patient ABHA, State CMCHIS, or Central PM-JAY integrated medical report stored strictly under the owner's user profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reportType": {
+          "type": "string",
+          "enum": ["blood_test", "xray_imaging", "urine_test", "prescription", "discharge_summary", "health_check"]
+        },
+        "sourceSystem": {
+          "type": "string",
+          "enum": ["ABHA / ABDM", "CMCHIS (State)", "PM-JAY (Central)", "Hospital Direct"]
+        },
+        "facilityName": { "type": "string", "maxLength": 120 },
+        "patientName": { "type": "string", "maxLength": 80 },
+        "reportDate": { "type": "string", "maxLength": 20 },
+        "summary": { "type": "string", "maxLength": 800 },
+        "recommendedFollowUp": { "type": "string", "maxLength": 400 },
+        "abhaNumberRef": { "type": "string", "maxLength": 40 },
+        "metrics": { "type": "array" },
+        "consentSharedWithCompanion": { "type": "boolean" },
+        "fileName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "reportTitle", "reportType", "sourceSystem", "consentSharedWithCompanion", "createdAt", "updatedAt"]
+    },
+    "InsuranceKyc": {
+      "title": "InsuranceKyc",
+      "description": "Private insurance policy, assigned hospital insurance agent, and masked KYC pre-check record stored under the owner's user profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "insurerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "schemeType": { "type": "string", "maxLength": 40 },
+        "policyNumber": { "type": "string", "maxLength": 60 },
+        "sumInsured": { "type": "string", "maxLength": 40 },
+        "tpaName": { "type": "string", "maxLength": 80 },
+        "agentName": { "type": "string", "maxLength": 80 },
+        "agentId": { "type": "string", "maxLength": 40 },
+        "agentPhone": { "type": "string", "maxLength": 24 },
+        "aadhaarLast4": { "type": "string", "maxLength": 4 },
+        "maskedPan": { "type": "string", "maxLength": 12 },
+        "docsChecklist": { "type": "array" },
+        "kycStatus": {
+          "type": "string",
+          "enum": ["pending_check", "ready_for_tpa", "verified_by_desk", "action_needed"]
+        },
+        "checkNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "insurerName", "schemeType", "kycStatus", "docsChecklist", "createdAt", "updatedAt"]
+    },
+    "RecoveryCase": {
+      "title": "RecoveryCase",
+      "description": "Owner-scoped post-treatment recovery plan aligned with ABHA/ICD-10 protocols.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "protocolId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "diagnosisText": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "hospitalName": { "type": "string", "maxLength": 120 },
+        "uhid": { "type": "string", "maxLength": 40 },
+        "abhaNumber": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "recovering", "resolved", "escalated"] },
+        "nextFollowupDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientName", "protocolId", "diagnosisText", "status", "createdAt", "updatedAt"]
+    },
+    "RecoveryClaim": {
+      "title": "RecoveryClaim",
+      "description": "Owner-scoped NHCX-aligned insurance claim tracking record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "insurerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "policyNumber": { "type": "string", "maxLength": 60 },
+        "claimType": { "type": "string", "enum": ["cashless_preauth", "interim_enhancement", "discharge_final", "reimbursement"] },
+        "claimStatus": { "type": "string", "enum": ["preauth_submitted", "query_raised", "approved", "partial_approved", "discharge_filed", "settled", "rejected"] },
+        "claimedAmount": { "type": "number" },
+        "approvedAmount": { "type": "number" },
+        "deductedAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "caseId", "insurerName", "claimType", "claimStatus", "claimedAmount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private medical and contact profile for a patient/family user. Owner and admin access only."
+    },
+    "/users/{userId}/healthRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/HealthRecord" },
+      "description": "Owner-isolated ABHA, State CMCHIS, and Central PM-JAY integrated medical reports."
+    },
+    "/users/{userId}/insuranceKyc/{kycId}": {
+      "schema": { "$ref": "#/entities/InsuranceKyc" },
+      "description": "Owner-isolated insurance policy, agent details, and masked KYC verification pre-check."
+    },
+    "/users/{userId}/recoveryCases/{caseId}": {
+      "schema": { "$ref": "#/entities/RecoveryCase" },
+      "description": "Owner-isolated post-treatment recovery cases synced from Manithaneeyam Recovery Hub."
+    },
+    "/users/{userId}/recoveryClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/RecoveryClaim" },
+      "description": "Owner-isolated NHCX claim tracking snapshots."
+    },
+    "/companions/{companionId}": {
+      "schema": { "$ref": "#/entities/Companion" },
+      "description": "Public directory of verified health companions (no PII). Readable by signed-in users where isPublic == true; managed by admins."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Booking records linking patients and companions with OTP verification, care milestones, vitals, and rating."
+    },
+    "/bookings/{bookingId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/BookingMessage" },
+      "description": "Subcollection storing masked in-app chat messages gated by parent booking membership."
+    },
+    "/sosAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SosAlert" },
+      "description": "Emergency SOS alerts visible strictly to the triggering patient and safety desk admins."
+    },
+    "/admins/{uid}": {
+      "schema": "string",
+      "description": "Admin role lookup collection."
+    }
+  }
+}

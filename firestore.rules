@@ -1,0 +1,602 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'vkarthickmail0712@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isNumRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isOptNumRange(data, key, minVal, maxVal) {
+      return !(key in data) || isNumRange(data[key], minVal, maxVal);
+    }
+
+    function isBoundedStrList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= 80));
+    }
+
+    // --- Entity Validation Blueprints ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'phone', 'age', 'bloodGroup', 'allergies',
+          'mobilityNeeds', 'preferredHospital', 'homeAddress',
+          'emergencyContactName', 'emergencyContactPhone', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.displayName, 1, 80)
+        && isOptStr(data, 'phone', 24)
+        && isOptNumRange(data, 'age', 0, 130)
+        && isOptStr(data, 'bloodGroup', 10)
+        && isOptStr(data, 'allergies', 240)
+        && isOptStr(data, 'mobilityNeeds', 120)
+        && isOptStr(data, 'preferredHospital', 120)
+        && isOptStr(data, 'homeAddress', 220)
+        && isOptStr(data, 'emergencyContactName', 80)
+        && isOptStr(data, 'emergencyContactPhone', 24)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanion(data) {
+      return data.keys().hasAll(['name', 'roleTitle', 'hourlyRate', 'available', 'kycVerified', 'isPublic', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name', 'roleTitle', 'avatarUrl', 'rating', 'totalVisits', 'yearsExperience',
+          'languages', 'certifications', 'specialties', 'hourlyRate', 'dailyRate', 'weeklyRate',
+          'lat', 'lng', 'area', 'available', 'kycVerified', 'isPublic', 'badgeNumber',
+          'providerUid', 'updatedAt'
+        ])
+        && isStr(data.name, 1, 80)
+        && isStr(data.roleTitle, 1, 80)
+        && isOptStr(data, 'avatarUrl', 300)
+        && isOptNumRange(data, 'rating', 0, 5)
+        && isOptNumRange(data, 'totalVisits', 0, 100000)
+        && isOptNumRange(data, 'yearsExperience', 0, 60)
+        && (!('languages' in data) || isBoundedStrList(data.languages, 8))
+        && (!('certifications' in data) || isBoundedStrList(data.certifications, 8))
+        && (!('specialties' in data) || isBoundedStrList(data.specialties, 8))
+        && isNumRange(data.hourlyRate, 0, 50000)
+        && isOptNumRange(data, 'dailyRate', 0, 200000)
+        && isOptNumRange(data, 'weeklyRate', 0, 1000000)
+        && isOptNumRange(data, 'lat', -90, 90)
+        && isOptNumRange(data, 'lng', -180, 180)
+        && isOptStr(data, 'area', 80)
+        && data.available is bool
+        && data.kycVerified is bool
+        && data.isPublic is bool
+        && isOptStr(data, 'badgeNumber', 40)
+        && isOptStr(data, 'providerUid', 128)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'patientUid', 'patientName', 'companionId', 'companionName',
+          'serviceType', 'bookingMode', 'durationType', 'durationValue',
+          'pickupAddress', 'hospitalName', 'paymentMethod', 'paymentStatus',
+          'totalFare', 'startOtp', 'endOtp', 'status', 'milestones',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'patientUid', 'patientName', 'companionId', 'companionName', 'companionProviderUid',
+          'serviceType', 'bookingMode', 'durationType', 'durationValue',
+          'scheduledDate', 'scheduledSlot', 'pickupAddress', 'hospitalName',
+          'pickupLat', 'pickupLng', 'hospitalLat', 'hospitalLng',
+          'addons', 'notes', 'mobilityNeed',
+          'paymentMethod', 'paymentStatus', 'baseFare', 'addonsFare', 'discount', 'totalFare',
+          'startOtp', 'endOtp', 'status', 'milestones',
+          'vitalsBp', 'vitalsTemp', 'vitalsSpo2', 'vitalsPulse',
+          'doctorNotes', 'prescriptionSummary',
+          'rating', 'reviewNote', 'shareCode', 'etaMinutes', 'distanceKm',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.patientUid)
+        && isStr(data.patientName, 1, 80)
+        && isValidId(data.companionId)
+        && isStr(data.companionName, 1, 80)
+        && isOptStr(data, 'companionProviderUid', 128)
+        && data.serviceType in [
+          'hospital_escort', 'family_sitter', 'diagnostic_aid',
+          'insurance_desk', 'pharmacy_errands', 'home_care', 'urgent_assist'
+        ]
+        && data.bookingMode in ['now', 'scheduled']
+        && data.durationType in ['hourly', 'daily', 'weekly', 'custom']
+        && isNumRange(data.durationValue, 1, 90)
+        && isOptStr(data, 'scheduledDate', 40)
+        && isOptStr(data, 'scheduledSlot', 40)
+        && isStr(data.pickupAddress, 2, 200)
+        && isStr(data.hospitalName, 2, 120)
+        && isOptNumRange(data, 'pickupLat', -90, 90)
+        && isOptNumRange(data, 'pickupLng', -180, 180)
+        && isOptNumRange(data, 'hospitalLat', -90, 90)
+        && isOptNumRange(data, 'hospitalLng', -180, 180)
+        && (!('addons' in data) || isBoundedStrList(data.addons, 10))
+        && isOptStr(data, 'notes', 500)
+        && isOptStr(data, 'mobilityNeed', 60)
+        && data.paymentMethod in ['upi', 'card', 'wallet', 'cash']
+        && data.paymentStatus in ['pending', 'paid']
+        && isOptNumRange(data, 'baseFare', 0, 1000000)
+        && isOptNumRange(data, 'addonsFare', 0, 500000)
+        && isOptNumRange(data, 'discount', 0, 500000)
+        && isNumRange(data.totalFare, 0, 1000000)
+        && data.startOtp is string && data.startOtp.matches('^[0-9]{4}$')
+        && data.endOtp is string && data.endOtp.matches('^[0-9]{4}$')
+        && data.status in ['requested', 'assigned', 'en_route', 'arrived', 'in_progress', 'completed', 'cancelled']
+        && isBoundedStrList(data.milestones, 12)
+        && isOptStr(data, 'vitalsBp', 24)
+        && isOptStr(data, 'vitalsTemp', 24)
+        && isOptStr(data, 'vitalsSpo2', 24)
+        && isOptStr(data, 'vitalsPulse', 24)
+        && isOptStr(data, 'doctorNotes', 1000)
+        && isOptStr(data, 'prescriptionSummary', 1000)
+        && isOptNumRange(data, 'rating', 0, 5)
+        && isOptStr(data, 'reviewNote', 400)
+        && isOptStr(data, 'shareCode', 20)
+        && isOptNumRange(data, 'etaMinutes', 0, 180)
+        && isOptNumRange(data, 'distanceKm', 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && data.keys().hasOnly(['senderUid', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && isValidId(data.senderUid)
+        && isStr(data.senderName, 1, 80)
+        && data.senderRole in ['patient', 'companion', 'admin']
+        && isStr(data.text, 1, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSosAlert(data) {
+      return data.keys().hasAll(['patientUid', 'patientName', 'locationLabel', 'lat', 'lng', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'bookingId', 'patientUid', 'patientName', 'companionName',
+          'locationLabel', 'lat', 'lng', 'emergencyContactPhone', 'message',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isOptStr(data, 'bookingId', 64)
+        && isValidId(data.patientUid)
+        && isStr(data.patientName, 1, 80)
+        && isOptStr(data, 'companionName', 80)
+        && isStr(data.locationLabel, 1, 180)
+        && isNumRange(data.lat, -90, 90)
+        && isNumRange(data.lng, -180, 180)
+        && isOptStr(data, 'emergencyContactPhone', 24)
+        && isOptStr(data, 'message', 300)
+        && data.status in ['active', 'acknowledged', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHealthRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'reportTitle', 'reportType', 'sourceSystem',
+          'consentSharedWithCompanion', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'reportTitle', 'reportType', 'sourceSystem',
+          'facilityName', 'patientName', 'reportDate', 'summary',
+          'recommendedFollowUp', 'abhaNumberRef', 'metrics',
+          'consentSharedWithCompanion', 'fileName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.reportTitle, 1, 120)
+        && data.reportType in ['blood_test', 'xray_imaging', 'urine_test', 'prescription', 'discharge_summary', 'health_check']
+        && data.sourceSystem in ['ABHA / ABDM', 'CMCHIS (State)', 'PM-JAY (Central)', 'Hospital Direct']
+        && isOptStr(data, 'facilityName', 120)
+        && isOptStr(data, 'patientName', 80)
+        && isOptStr(data, 'reportDate', 20)
+        && isOptStr(data, 'summary', 800)
+        && isOptStr(data, 'recommendedFollowUp', 400)
+        && isOptStr(data, 'abhaNumberRef', 40)
+        && (!('metrics' in data) || (data.metrics is list && data.metrics.size() <= 20))
+        && data.consentSharedWithCompanion is bool
+        && isOptStr(data, 'fileName', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInsuranceKyc(data) {
+      return data.keys().hasAll([
+          'ownerId', 'insurerName', 'schemeType', 'kycStatus',
+          'docsChecklist', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'insurerName', 'schemeType', 'policyNumber',
+          'sumInsured', 'tpaName', 'agentName', 'agentId', 'agentPhone',
+          'aadhaarLast4', 'maskedPan', 'docsChecklist', 'kycStatus',
+          'checkNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.insurerName, 1, 100)
+        && isStr(data.schemeType, 1, 40)
+        && isOptStr(data, 'policyNumber', 60)
+        && isOptStr(data, 'sumInsured', 40)
+        && isOptStr(data, 'tpaName', 80)
+        && isOptStr(data, 'agentName', 80)
+        && isOptStr(data, 'agentId', 40)
+        && isOptStr(data, 'agentPhone', 24)
+        && isOptStr(data, 'aadhaarLast4', 4)
+        && isOptStr(data, 'maskedPan', 12)
+        && isBoundedStrList(data.docsChecklist, 10)
+        && data.kycStatus in ['pending_check', 'ready_for_tpa', 'verified_by_desk', 'action_needed']
+        && isOptStr(data, 'checkNote', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecoveryCase(data) {
+      return data.keys().hasAll([
+          'ownerId', 'patientName', 'protocolId', 'diagnosisText', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'patientName', 'protocolId', 'diagnosisText',
+          'hospitalName', 'uhid', 'abhaNumber', 'status', 'nextFollowupDate',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.patientName, 1, 80)
+        && isStr(data.protocolId, 1, 64)
+        && isStr(data.diagnosisText, 1, 160)
+        && isOptStr(data, 'hospitalName', 120)
+        && isOptStr(data, 'uhid', 40)
+        && isOptStr(data, 'abhaNumber', 40)
+        && data.status in ['active', 'recovering', 'resolved', 'escalated']
+        && isOptStr(data, 'nextFollowupDate', 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecoveryClaim(data) {
+      return data.keys().hasAll([
+          'ownerId', 'caseId', 'insurerName', 'claimType', 'claimStatus',
+          'claimedAmount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'caseId', 'insurerName', 'policyNumber',
+          'claimType', 'claimStatus', 'claimedAmount', 'approvedAmount',
+          'deductedAmount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.caseId, 1, 64)
+        && isStr(data.insurerName, 1, 100)
+        && isOptStr(data, 'policyNumber', 60)
+        && data.claimType in ['cashless_preauth', 'interim_enhancement', 'discharge_final', 'reimbursement']
+        && data.claimStatus in ['preauth_submitted', 'query_raised', 'approved', 'partial_approved', 'discharge_filed', 'settled', 'rejected']
+        && isNumRange(data.claimedAmount, 0, 50000000)
+        && isOptNumRange(data, 'approvedAmount', 0, 50000000)
+        && isOptNumRange(data, 'deductedAmount', 0, 50000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Admins lookup (read own doc or admin; only admin writes)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Users private medical profile (strict PII isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'age', 'bloodGroup', 'allergies',
+              'mobilityNeeds', 'preferredHospital', 'homeAddress',
+              'emergencyContactName', 'emergencyContactPhone', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Private ABHA / State / Central medical reports subcollection
+      match /healthRecords/{recordId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(recordId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(recordId)
+          && request.auth.uid == userId
+          && isValidHealthRecord(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(recordId)
+          && isValidHealthRecord(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (request.auth.uid == userId || isAdmin())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'reportTitle', 'reportType', 'sourceSystem', 'facilityName',
+            'patientName', 'reportDate', 'summary', 'recommendedFollowUp',
+            'abhaNumberRef', 'metrics', 'consentSharedWithCompanion', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(recordId) && (request.auth.uid == userId || isAdmin());
+      }
+
+      // Private Insurance Agent & KYC readiness subcollection
+      match /insuranceKyc/{kycId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(kycId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(kycId)
+          && request.auth.uid == userId
+          && isValidInsuranceKyc(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().kycStatus in ['pending_check', 'ready_for_tpa', 'action_needed']
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(kycId)
+          && isValidInsuranceKyc(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() || (
+              request.auth.uid == userId
+              && incoming().kycStatus in ['pending_check', 'ready_for_tpa', 'action_needed']
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'insurerName', 'schemeType', 'policyNumber', 'sumInsured',
+                'tpaName', 'agentName', 'agentId', 'agentPhone',
+                'aadhaarLast4', 'maskedPan', 'docsChecklist', 'kycStatus',
+                'checkNote', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(kycId);
+      }
+
+      // Owner-isolated post-treatment recovery cases
+      match /recoveryCases/{caseId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(caseId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(caseId)
+          && request.auth.uid == userId
+          && isValidRecoveryCase(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(caseId)
+          && isValidRecoveryCase(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (request.auth.uid == userId || isAdmin());
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(caseId) && (request.auth.uid == userId || isAdmin());
+      }
+
+      // Owner-isolated NHCX claim tracking snapshots
+      match /recoveryClaims/{claimId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(claimId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(claimId)
+          && request.auth.uid == userId
+          && isValidRecoveryClaim(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(claimId)
+          && isValidRecoveryClaim(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (request.auth.uid == userId || isAdmin());
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(claimId);
+      }
+    }
+
+    // Public verified companion directory (no PII stored)
+    match /companions/{companionId} {
+      allow get: if isSignedIn() && isValidId(companionId) && (existing().isPublic == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isPublic == true || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(companionId)
+        && isValidCompanion(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(companionId)
+        && isValidCompanion(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().providerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['available', 'lat', 'lng', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(companionId);
+    }
+
+    // Bookings with action-based updates & terminal state locking
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn()
+        && isValidId(bookingId)
+        && (
+          existing().patientUid == request.auth.uid
+          || existing().companionProviderUid == request.auth.uid
+          || isAdmin()
+        );
+      allow list: if isSignedIn()
+        && (
+          resource.data.patientUid == request.auth.uid
+          || resource.data.companionProviderUid == request.auth.uid
+          || isAdmin()
+        );
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().patientUid == request.auth.uid
+        && incoming().status in ['requested', 'assigned']
+        && incoming().paymentStatus == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().patientUid == existing().patientUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          // Action 1: Care progression & companion workflow (active bookings only)
+          (
+            (existing().patientUid == request.auth.uid || existing().companionProviderUid == request.auth.uid)
+            && existing().status != 'completed'
+            && existing().status != 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'milestones', 'vitalsBp', 'vitalsTemp', 'vitalsSpo2',
+              'vitalsPulse', 'doctorNotes', 'prescriptionSummary', 'etaMinutes',
+              'paymentStatus', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Post-visit patient rating & payment settlement on completed booking
+          (
+            existing().patientUid == request.auth.uid
+            && existing().status == 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'rating', 'reviewNote', 'paymentStatus', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(bookingId);
+
+      // Master-gated chat messages subcollection
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(bookingId)
+          && isValidId(messageId)
+          && (
+            get(/databases/$(database)/documents/bookings/$(bookingId)).data.patientUid == request.auth.uid
+            || get(/databases/$(database)/documents/bookings/$(bookingId)).data.companionProviderUid == request.auth.uid
+            || isAdmin()
+          );
+        allow list: if isSignedIn()
+          && isValidId(bookingId)
+          && (
+            get(/databases/$(database)/documents/bookings/$(bookingId)).data.patientUid == request.auth.uid
+            || get(/databases/$(database)/documents/bookings/$(bookingId)).data.companionProviderUid == request.auth.uid
+            || isAdmin()
+          );
+        allow create: if isVerifiedUser()
+          && isValidId(bookingId)
+          && isValidId(messageId)
+          && isValidMessage(incoming())
+          && incoming().senderUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/bookings/$(bookingId))
+          && (
+            get(/databases/$(database)/documents/bookings/$(bookingId)).data.patientUid == request.auth.uid
+            || get(/databases/$(database)/documents/bookings/$(bookingId)).data.companionProviderUid == request.auth.uid
+            || isAdmin()
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    // Emergency SOS Alerts
+    match /sosAlerts/{alertId} {
+      allow get: if isSignedIn()
+        && isValidId(alertId)
+        && (existing().patientUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.patientUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidSosAlert(incoming())
+        && incoming().patientUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidSosAlert(incoming())
+        && incoming().patientUid == existing().patientUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (
+            existing().patientUid == request.auth.uid
+            && existing().status != 'resolved'
+            && incoming().status == 'resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+  }
+}

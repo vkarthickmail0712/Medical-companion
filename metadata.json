@@ -1,0 +1,6 @@
+{
+  "name": "Manithaneeyam",
+  "description": "Mobile-first hospital attender and personal health companion booking platform with live tracking, care checklists, vitals logging, in-app chat, and SOS safety desk.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
