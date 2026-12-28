@@ -346,7 +346,7 @@ export function DepartmentExplorer({
                       key={h.id}
                       type="button"
                       onClick={() => onSelectHospital(h)}
-                      className="min-h-[34px] px-2.5 rounded-lg border border-[#DAE6E6] hover:border-[#0F766E] bg-[#F6FAFA] text-[11px] font-medium text-[#0F2429]"
+                      className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] bg-[#F6FAFA] text-[11px] font-medium text-[#0F2429]"
                     >
                       {h.name}
                     </button>

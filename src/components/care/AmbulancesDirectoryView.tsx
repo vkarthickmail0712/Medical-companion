@@ -178,7 +178,7 @@ export function AmbulancesDirectoryView({ onBookTransferEscort }: AmbulancesDire
                   </div>
                   <a
                     href={`tel:${hub.dialPrimary}`}
-                    className="min-h-[34px] px-3 rounded-lg bg-red-50 text-[#DC2626] border border-red-200 text-xs font-bold inline-flex items-center gap-1 tabular-nums"
+                    className="min-h-[40px] px-3.5 rounded-xl bg-red-50 text-[#DC2626] border border-red-200 text-xs font-bold inline-flex items-center gap-1.5 tabular-nums shrink-0"
                   >
                     <PhoneCall className="w-3 h-3" />
                     {hub.dialPrimary}

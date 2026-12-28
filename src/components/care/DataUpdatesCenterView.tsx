@@ -129,7 +129,7 @@ export function DataUpdatesCenterView({ onOpenDomainTab }: DataUpdatesCenterView
                 key={scope}
                 type="button"
                 onClick={() => setRegionFilter(scope)}
-                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors ${
+                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                   regionFilter === scope
                     ? 'bg-[#0F2429] text-white'
                     : 'bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] hover:border-[#0F766E]'

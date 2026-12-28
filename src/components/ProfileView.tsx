@@ -181,6 +181,18 @@ export function ProfileView({
     }
   }, [settings]);
 
+  useEffect(() => {
+    if (!confirmWithdrawOpen && !confirmDeleteOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setConfirmWithdrawOpen(false);
+        setConfirmDeleteOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmWithdrawOpen, confirmDeleteOpen]);
+
   const allergyList = form.allergies
     .split(',')
     .map((s) => s.trim())
@@ -335,8 +347,9 @@ export function ProfileView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Full Name *</label>
+                <label htmlFor="prof-display-name" className="block text-xs font-medium text-[#4A6066] mb-1">Full Name *</label>
                 <input
+                  id="prof-display-name"
                   type="text"
                   required
                   maxLength={80}
@@ -346,8 +359,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Mobile Number</label>
+                <label htmlFor="prof-phone" className="block text-xs font-medium text-[#4A6066] mb-1">Mobile Number</label>
                 <input
+                  id="prof-phone"
                   type="tel"
                   maxLength={24}
                   value={form.phone}
@@ -356,10 +370,11 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">
+                <label htmlFor="prof-abha" className="block text-xs font-medium text-[#4A6066] mb-1">
                   14-Digit ABHA Number (optional)
                 </label>
                 <input
+                  id="prof-abha"
                   type="text"
                   placeholder="91-XXXX-XXXX-XXXX"
                   maxLength={20}
@@ -378,8 +393,9 @@ export function ProfileView({
                 )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Preferred Language</label>
+                <label htmlFor="prof-lang" className="block text-xs font-medium text-[#4A6066] mb-1">Preferred Language</label>
                 <select
+                  id="prof-lang"
                   value={settings.preferredLang}
                   onChange={(e) =>
                     setSettings((prev) => ({
@@ -395,8 +411,9 @@ export function ProfileView({
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Home Address</label>
+                <label htmlFor="prof-address" className="block text-xs font-medium text-[#4A6066] mb-1">Home Address</label>
                 <input
+                  id="prof-address"
                   type="text"
                   maxLength={220}
                   value={form.homeAddress}
@@ -427,8 +444,9 @@ export function ProfileView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Age (years)</label>
+                <label htmlFor="prof-age" className="block text-xs font-medium text-[#4A6066] mb-1">Age (years)</label>
                 <input
+                  id="prof-age"
                   type="number"
                   min={0}
                   max={130}
@@ -438,8 +456,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Blood Group</label>
+                <label htmlFor="prof-blood-group" className="block text-xs font-medium text-[#4A6066] mb-1">Blood Group</label>
                 <select
+                  id="prof-blood-group"
                   value={form.bloodGroup}
                   onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
                   className="w-full min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-sm"
@@ -452,10 +471,11 @@ export function ProfileView({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">
+                <label htmlFor="prof-allergies" className="block text-xs font-medium text-[#4A6066] mb-1">
                   Known Allergies (comma-separated)
                 </label>
                 <input
+                  id="prof-allergies"
                   type="text"
                   maxLength={240}
                   placeholder="e.g., Penicillin, Sulfa"
@@ -465,10 +485,11 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">
+                <label htmlFor="prof-chronic" className="block text-xs font-medium text-[#4A6066] mb-1">
                   Chronic Conditions (optional)
                 </label>
                 <input
+                  id="prof-chronic"
                   type="text"
                   maxLength={200}
                   placeholder="e.g., Type 2 Diabetes, Hypertension"
@@ -480,8 +501,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Mobility Needs</label>
+                <label htmlFor="prof-mobility" className="block text-xs font-medium text-[#4A6066] mb-1">Mobility Needs</label>
                 <input
+                  id="prof-mobility"
                   type="text"
                   maxLength={120}
                   value={form.mobilityNeeds}
@@ -490,8 +512,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Preferred Hospital</label>
+                <label htmlFor="prof-hospital" className="block text-xs font-medium text-[#4A6066] mb-1">Preferred Hospital</label>
                 <select
+                  id="prof-hospital"
                   value={form.preferredHospital}
                   onChange={(e) => setForm({ ...form, preferredHospital: e.target.value })}
                   className="w-full min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-sm"
@@ -526,7 +549,7 @@ export function ProfileView({
                 <button
                   type="button"
                   onClick={() => onOpenPortal('recovery')}
-                  className="text-xs font-semibold text-[#0F766E] hover:underline whitespace-nowrap"
+                  className="min-h-[36px] px-2 text-xs font-semibold text-[#0F766E] hover:underline whitespace-nowrap"
                 >
                   Manage Caregivers
                 </button>
@@ -534,10 +557,11 @@ export function ProfileView({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">
+                <label htmlFor="prof-ec-name" className="block text-xs font-medium text-[#4A6066] mb-1">
                   Emergency Contact Name
                 </label>
                 <input
+                  id="prof-ec-name"
                   type="text"
                   maxLength={80}
                   value={form.emergencyContactName}
@@ -546,10 +570,11 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">
+                <label htmlFor="prof-ec-phone" className="block text-xs font-medium text-[#4A6066] mb-1">
                   Emergency Contact Phone
                 </label>
                 <input
+                  id="prof-ec-phone"
                   type="tel"
                   maxLength={24}
                   value={form.emergencyContactPhone}
@@ -573,8 +598,9 @@ export function ProfileView({
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Insurer Name</label>
+                <label htmlFor="prof-insurer" className="block text-xs font-medium text-[#4A6066] mb-1">Insurer Name</label>
                 <input
+                  id="prof-insurer"
                   type="text"
                   placeholder="e.g., Star Health, HDFC ERGO"
                   value={insurerDraft}
@@ -583,8 +609,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">TPA Name</label>
+                <label htmlFor="prof-tpa" className="block text-xs font-medium text-[#4A6066] mb-1">TPA Name</label>
                 <input
+                  id="prof-tpa"
                   type="text"
                   placeholder="e.g., Medi Assist, In-house"
                   value={tpaDraft}
@@ -593,8 +620,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Policy Number</label>
+                <label htmlFor="prof-policy" className="block text-xs font-medium text-[#4A6066] mb-1">Policy Number</label>
                 <input
+                  id="prof-policy"
                   type="text"
                   placeholder="POL-XXXX-XXXX"
                   value={policyDraft}
@@ -603,8 +631,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Sum Insured (INR)</label>
+                <label htmlFor="prof-sum-insured" className="block text-xs font-medium text-[#4A6066] mb-1">Sum Insured (INR)</label>
                 <input
+                  id="prof-sum-insured"
                   type="text"
                   placeholder="e.g., ₹5,00,000"
                   value={sumInsuredDraft}
@@ -613,8 +642,9 @@ export function ProfileView({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Coverage Type</label>
+                <label htmlFor="prof-scheme" className="block text-xs font-medium text-[#4A6066] mb-1">Coverage Type</label>
                 <select
+                  id="prof-scheme"
                   value={schemeDraft}
                   onChange={(e) => setSchemeDraft(e.target.value as InsuranceKycRecord['schemeType'])}
                   className="w-full min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-sm"
@@ -749,8 +779,9 @@ export function ProfileView({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Quiet Hours Start</label>
+                <label htmlFor="prof-quiet-start" className="block text-xs font-medium text-[#4A6066] mb-1">Quiet Hours Start</label>
                 <input
+                  id="prof-quiet-start"
                   type="time"
                   value={settings.notifications.quietStart}
                   onChange={(e) =>
@@ -763,8 +794,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Quiet Hours End</label>
+                <label htmlFor="prof-quiet-end" className="block text-xs font-medium text-[#4A6066] mb-1">Quiet Hours End</label>
                 <input
+                  id="prof-quiet-end"
                   type="time"
                   value={settings.notifications.quietEnd}
                   onChange={(e) =>
@@ -777,8 +809,9 @@ export function ProfileView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A6066] mb-1">Medication Snooze</label>
+                <label htmlFor="prof-snooze" className="block text-xs font-medium text-[#4A6066] mb-1">Medication Snooze</label>
                 <select
+                  id="prof-snooze"
                   value={settings.notifications.snoozeMins}
                   onChange={(e) =>
                     setSettings((prev) => ({
@@ -885,7 +918,15 @@ export function ProfileView({
 
       {/* Withdraw Consent Confirmation Modal */}
       {confirmWithdrawOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Withdraw optional consents confirmation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmWithdrawOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center"
+        >
           <div className="w-full max-w-md bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-2">
               <h3 className="font-display text-base font-bold text-[#0F2429]">
@@ -895,7 +936,7 @@ export function ProfileView({
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setConfirmWithdrawOpen(false)}
-                className="min-h-[36px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-[#4A6066]"
+                className="min-h-[44px] min-w-[44px] rounded-xl hover:bg-[#EEF4F4] inline-flex items-center justify-center text-[#4A6066]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -907,14 +948,14 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={() => setConfirmWithdrawOpen(false)}
-                className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] text-xs font-semibold text-[#0F2429]"
+                className="min-h-[44px] px-4 rounded-xl border border-[#DAE6E6] text-xs font-semibold text-[#0F2429]"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleWithdrawAllConsents}
-                className="min-h-[42px] px-4 rounded-xl bg-[#D97706] hover:bg-amber-700 text-white text-xs font-semibold"
+                className="min-h-[44px] px-4 rounded-xl bg-[#D97706] hover:bg-amber-700 text-white text-xs font-semibold"
               >
                 Confirm Withdraw
               </button>
@@ -925,7 +966,15 @@ export function ProfileView({
 
       {/* Request Account Deletion Modal */}
       {confirmDeleteOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Request account deletion confirmation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmDeleteOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center"
+        >
           <div className="w-full max-w-md bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-2">
               <h3 className="font-display text-base font-bold text-[#DC2626]">
@@ -935,7 +984,7 @@ export function ProfileView({
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="min-h-[36px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-[#4A6066]"
+                className="min-h-[44px] min-w-[44px] rounded-xl hover:bg-[#EEF4F4] inline-flex items-center justify-center text-[#4A6066]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -947,14 +996,14 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] text-xs font-semibold text-[#0F2429]"
+                className="min-h-[44px] px-4 rounded-xl border border-[#DAE6E6] text-xs font-semibold text-[#0F2429]"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleRequestDeletion}
-                className="min-h-[42px] px-4 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold"
+                className="min-h-[44px] px-4 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold"
               >
                 Clear Local Data
               </button>

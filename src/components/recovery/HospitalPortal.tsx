@@ -96,10 +96,15 @@ export function HospitalPortal({
   const [customNote, setCustomNote] = useState('Return in 7 days for wound & dressing clearance.');
   const [followupDate, setFollowupDate] = useState(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
   const [scanningDischarge, setScanningDischarge] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [dischargeFileLabel, setDischargeFileLabel] = useState('');
   const [draftMeds, setDraftMeds] = useState<Array<Omit<CaseMedication, 'id'>>>(() =>
     (defaultProto?.defaultMedications || []).map((m) => ({ ...m })),
   );
+  const [bundleChecklist, setBundleChecklist] = useState<string[]>([
+    'discharge_summary',
+    'itemized_split',
+  ]);
 
   // New Claim form (multi-row line items)
   const [claimCaseId, setClaimCaseId] = useState(cases[0]?.id || '');
@@ -217,12 +222,14 @@ export function HospitalPortal({
 
   const handleAssignSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (publishing) return;
     const proto = publishedProtocols.find((p) => p.id === selProtoId);
     if (!proto) {
       onNotify('Select a clinically reviewed & published protocol before assigning.', 'alert');
       return;
     }
     if (!patName.trim()) return;
+    setPublishing(true);
     onPublishCase({
       ownerId: 'usr_patient',
       patientName: patName.trim(),
@@ -232,6 +239,7 @@ export function HospitalPortal({
       hospitalName: 'Apollo Hospitals, Greams Road',
       doctorName: 'Dr. Meenakshi Sundaram',
       protocolId: proto.id,
+      frozenProtocolVersion: proto.version,
       uhid: patUhid.trim(),
       diagnosisText: `${proto.title} — Published Plan`,
       procedureSubtype: selSubtype || proto.subtypes[0] || '',
@@ -252,6 +260,7 @@ export function HospitalPortal({
     setPatName('');
     setDischargeFileLabel('');
     setActiveTab('triage');
+    window.setTimeout(() => setPublishing(false), 600);
   };
 
   const totalClaimAmount = claimRows.reduce((sum, r) => sum + (Number(r.billedAmount) || 0), 0);
@@ -295,7 +304,8 @@ export function HospitalPortal({
       slaDueAtMs: Date.now() + slaMins * 60000,
       lineItems: validItems,
       queries: [],
-      notes: 'Submitted from Hospital NHCX/TPA Desk (preview schema).',
+      asyncAckStatus: '202_accepted_queued',
+      notes: 'Submitted from Hospital NHCX/TPA Desk (preview schema · HTTP 202 queued).',
     });
     setClaimRows([
       { id: `row_${Date.now()}`, category: 'Treatment Package', description: 'Day-care Surgical Package', billedAmount: '28000' },
@@ -677,8 +687,18 @@ export function HospitalPortal({
                 />
               </div>
             </div>
+            <div className="sm:col-span-2 rounded-xl bg-[#F0FDFA] border border-teal-200 px-3.5 py-2.5 text-xs text-[#0F2429]">
+              <strong>Surgeon Overrides Template:</strong> Selected template{' '}
+              <span className="font-semibold text-[#0F766E]">
+                {publishedProtocols.find((p) => p.id === selProtoId)?.title || 'Protocol'} (v
+                {publishedProtocols.find((p) => p.id === selProtoId)?.version ?? 1})
+              </span>{' '}
+              serves as baseline only — surgeon custom instructions and edited medications below override app defaults in the patient tracker.
+            </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#4A6066] mb-1">Surgeon Custom Instructions</label>
+              <label className="block text-xs font-medium text-[#4A6066] mb-1">
+                Surgeon Custom Instructions (Overrides Template)
+              </label>
               <textarea
                 rows={2}
                 value={customNote}
@@ -710,7 +730,7 @@ export function HospitalPortal({
                     },
                   ])
                 }
-                className="min-h-[34px] px-3 rounded-lg bg-[#E6F4F3] text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] text-xs font-semibold inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Med
@@ -770,16 +790,60 @@ export function HospitalPortal({
 
           <button
             type="submit"
-            className="min-h-[44px] px-6 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-sm font-semibold"
+            disabled={publishing}
+            className="min-h-[44px] px-6 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-50 text-white text-sm font-semibold"
           >
-            Publish to Patient App
+            {publishing ? 'Publishing…' : 'Publish to Patient App'}
           </button>
         </form>
       )}
 
       {/* TAB 3: HOSPITAL NHCX / TPA DESK */}
       {activeTab === 'claims' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="space-y-4">
+          {/* Pre-Discharge Complete-Bundle SOP Checklist (T-24h to T-1h) */}
+          <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-[#0F2429]">
+                Pre-Discharge Complete-Bundle SOP Checklist (T-24h to T-1h IRDAI 3h Clearance)
+              </div>
+              <span className="text-[11px] font-semibold text-[#0F766E] tabular-nums">
+                {bundleChecklist.length} / 5 docs verified
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              {[
+                ['discharge_summary', 'Signed Discharge Summary'],
+                ['ot_notes', 'OT & Anaesthesia Notes'],
+                ['itemized_split', 'Itemized Implant & Pharmacy Split'],
+                ['diagnostic_reports', 'Diagnostic Lab & Scan Reports'],
+                ['kyc_policy', 'ABHA + Policy KYC Copy'],
+              ].map(([key, label]) => {
+                const checked = bundleChecklist.includes(key);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() =>
+                      setBundleChecklist((prev) =>
+                        prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+                      )
+                    }
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-xl border text-left text-[11px] font-semibold flex items-center gap-2 transition-colors ${
+                      checked
+                        ? 'bg-[#E6F4F3] border-[#0F766E] text-[#0F766E]'
+                        : 'bg-[#F6FAFA] border-[#DAE6E6] text-[#4A6066]'
+                    }`}
+                  >
+                    <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${checked ? 'text-[#0F766E]' : 'text-[#9FB4B4]'}`} />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <form
             onSubmit={handleClaimCreate}
             className="lg:col-span-5 bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-3.5"
@@ -988,6 +1052,7 @@ export function HospitalPortal({
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       )}

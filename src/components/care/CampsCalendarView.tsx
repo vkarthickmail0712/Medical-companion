@@ -8,11 +8,13 @@ import {
   Clock,
   List,
   MapPin,
+  Search,
 } from 'lucide-react';
 import {
   CAMP_CATEGORY_LABELS,
   HEALTH_CAMPS,
   type CampCategory,
+  type CampRegionLevel,
   type HealthCampEvent,
 } from '../../data/campsAndInsurers';
 import type { ServiceType } from '../../types';
@@ -38,7 +40,7 @@ export function CampsCalendarView({
   onNotify,
 }: CampsCalendarViewProps) {
   const todayIso = useMemo(() => formatIsoDate(new Date()), []);
-  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [cursor, setCursor] = useState(() => {
     const n = new Date();
     return new Date(n.getFullYear(), n.getMonth(), 1);
@@ -47,6 +49,9 @@ export function CampsCalendarView({
   const [freeOnly, setFreeOnly] = useState(false);
   const [ongoingOnly, setOngoingOnly] = useState(false);
   const [catFilter, setCatFilter] = useState<'all' | CampCategory>('all');
+  const [regionFilter, setRegionFilter] = useState<'All' | CampRegionLevel>('All');
+  const [stateFilter, setStateFilter] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [rsvps, setRsvps] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(RSVP_STORAGE_KEY);
@@ -64,20 +69,43 @@ export function CampsCalendarView({
     }
   }, [rsvps]);
 
+  const availableStates = useMemo(
+    () =>
+      Array.from(new Set(HEALTH_CAMPS.map((c) => c.state || 'Tamil Nadu'))).sort(),
+    [],
+  );
+
   const filteredCamps = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return HEALTH_CAMPS.filter((c) => {
+      const reg = c.regionLevel || 'Chennai';
+      const st = c.state || 'Tamil Nadu';
       if (freeOnly && !c.isFree) return false;
       if (ongoingOnly && !(todayIso >= c.startDate && todayIso <= c.endDate)) return false;
       if (catFilter !== 'all' && c.category !== catFilter) return false;
+      if (regionFilter !== 'All' && reg !== regionFilter) return false;
+      if (stateFilter !== 'All' && st !== stateFilter) return false;
+      if (q) {
+        const hay = `${c.title} ${c.hospitalName} ${c.area} ${c.cityDistrict || ''} ${st}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [freeOnly, ongoingOnly, catFilter, todayIso]);
+  }, [freeOnly, ongoingOnly, catFilter, regionFilter, stateFilter, searchQuery, todayIso]);
 
   const ongoingCount = useMemo(
     () => HEALTH_CAMPS.filter((c) => todayIso >= c.startDate && todayIso <= c.endDate).length,
     [todayIso],
   );
   const freeCount = useMemo(() => HEALTH_CAMPS.filter((c) => c.isFree).length, []);
+  const tnDistrictCount = useMemo(
+    () => HEALTH_CAMPS.filter((c) => (c.regionLevel || 'Chennai') === 'Tamil Nadu').length,
+    [],
+  );
+  const panIndiaCount = useMemo(
+    () => HEALTH_CAMPS.filter((c) => c.regionLevel === 'All India').length,
+    [],
+  );
 
   // Build calendar cells for current month
   const calendarCells = useMemo(() => {
@@ -119,6 +147,10 @@ export function CampsCalendarView({
   const renderCampCard = (camp: HealthCampEvent) => {
     const saved = rsvps.includes(camp.id);
     const isOngoing = todayIso >= camp.startDate && todayIso <= camp.endDate;
+    const regionLabel = camp.regionLevel || 'Chennai';
+    const locationLine = camp.cityDistrict
+      ? `${camp.area}, ${camp.cityDistrict} · ${camp.state || 'Tamil Nadu'}`
+      : `${camp.area} (${camp.zone}) · Chennai, TN`;
     return (
       <article
         key={camp.id}
@@ -127,13 +159,13 @@ export function CampsCalendarView({
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-2 text-[11px] font-semibold">
             <span className={camp.isFree ? 'text-[#0F766E]' : 'text-amber-700'}>
-              {camp.feeLabel} · {CAMP_CATEGORY_LABELS[camp.category]}
+              {camp.feeLabel} · {CAMP_CATEGORY_LABELS[camp.category]} · {regionLabel}
               {isOngoing ? ' · ONGOING' : ''}
             </span>
             <button
               type="button"
               onClick={() => toggleRsvp(camp)}
-              className={`min-h-[30px] px-2.5 rounded-lg border inline-flex items-center gap-1 ${
+              className={`min-h-[36px] px-2.5 rounded-lg border inline-flex items-center gap-1 shrink-0 ${
                 saved
                   ? 'bg-[#E6F4F3] text-[#0F766E] border-[#0F766E]/40'
                   : 'bg-[#F6FAFA] text-[#4A6066] border-[#DAE6E6]'
@@ -148,7 +180,7 @@ export function CampsCalendarView({
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#4A6066] tabular-nums">
             <span className="inline-flex items-center gap-1">
               <MapPin className="w-3 h-3 text-[#0F766E]" />
-              {camp.area} ({camp.zone})
+              {locationLine}
             </span>
             <span className="inline-flex items-center gap-1">
               <Clock className="w-3 h-3 text-[#0F766E]" />
@@ -180,7 +212,7 @@ export function CampsCalendarView({
               `Escort booked for camp: ${camp.title}`,
             )
           }
-          className="w-full min-h-[40px] rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold"
+          className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold"
         >
           Book Attender Escort for Camp
         </button>
@@ -195,61 +227,78 @@ export function CampsCalendarView({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F2429] tracking-tight">
-              Ongoing Campaigns &amp; Free Health Camps Calendar
+              Chennai, Tamil Nadu &amp; Pan-India Health &amp; Blood Camps ({HEALTH_CAMPS.length})
             </h1>
             <p className="text-xs sm:text-sm text-[#4A6066] mt-0.5 tabular-nums">
-              {ongoingCount} ongoing today · {freeCount} free community camps · {rsvps.length} saved reminders. Preview Chennai schedule — confirm slot with hospital desk before visiting.
+              {ongoingCount} ongoing today · {freeCount} free community camps · {tnDistrictCount} TN district hubs · {panIndiaCount} Pan-India apex drives · {rsvps.length} saved reminders.
             </p>
           </div>
           <div className="flex gap-1 p-1 bg-[#EEF4F4] rounded-xl self-start">
             <button
               type="button"
+              onClick={() => setViewMode('list')}
+              className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+                viewMode === 'list' ? 'bg-white text-[#0F2429] shadow-sm' : 'text-[#4A6066]'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              All Camps ({filteredCamps.length})
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode('calendar')}
-              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
+              className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
                 viewMode === 'calendar' ? 'bg-white text-[#0F2429] shadow-sm' : 'text-[#4A6066]'
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
               Calendar
             </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
-                viewMode === 'list' ? 'bg-white text-[#0F2429] shadow-sm' : 'text-[#4A6066]'
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              All List
-            </button>
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap gap-2 items-center">
-          <button
-            type="button"
-            onClick={() => setFreeOnly((v) => !v)}
-            className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold border ${
-              freeOnly ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-[#F6FAFA] text-[#0F2429] border-[#DAE6E6]'
-            }`}
+        {/* Scope & District Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+          <div className="relative lg:col-span-4">
+            <Search className="w-4 h-4 text-[#4A6066] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              aria-label="Search camps by city, state, or hospital"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Madurai, Delhi, Blood Drive, Eye..."
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs"
+            />
+          </div>
+          <select
+            value={regionFilter}
+            onChange={(e) => setRegionFilter(e.target.value as 'All' | CampRegionLevel)}
+            aria-label="Filter camp region level"
+            className="lg:col-span-2 min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-medium text-[#0F2429]"
           >
-            Free Camps Only
-          </button>
-          <button
-            type="button"
-            onClick={() => setOngoingOnly((v) => !v)}
-            className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold border ${
-              ongoingOnly ? 'bg-[#0F2429] text-white border-[#0F2429]' : 'bg-[#F6FAFA] text-[#0F2429] border-[#DAE6E6]'
-            }`}
+            <option value="All">All Scopes ({HEALTH_CAMPS.length})</option>
+            <option value="Chennai">Chennai Metro</option>
+            <option value="Tamil Nadu">Tamil Nadu Districts</option>
+            <option value="All India">Pan-India Hubs</option>
+          </select>
+          <select
+            value={stateFilter}
+            onChange={(e) => setStateFilter(e.target.value)}
+            aria-label="Filter camp state"
+            className="lg:col-span-3 min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-medium text-[#0F2429]"
           >
-            Ongoing Today
-          </button>
+            <option value="All">All Indian States ({availableStates.length})</option>
+            {availableStates.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
           <select
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value as 'all' | CampCategory)}
             aria-label="Filter camp category"
-            className="min-h-[38px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-medium text-[#0F2429]"
+            className="lg:col-span-3 min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-medium text-[#0F2429]"
           >
             <option value="all">All Camp Categories</option>
             {(Object.keys(CAMP_CATEGORY_LABELS) as CampCategory[]).map((k) => (
@@ -260,10 +309,47 @@ export function CampsCalendarView({
           </select>
         </div>
 
+        <div className="flex flex-wrap gap-2 items-center">
+          <button
+            type="button"
+            onClick={() => setFreeOnly((v) => !v)}
+            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold border ${
+              freeOnly ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-[#F6FAFA] text-[#0F2429] border-[#DAE6E6]'
+            }`}
+          >
+            Free Camps Only
+          </button>
+          <button
+            type="button"
+            onClick={() => setOngoingOnly((v) => !v)}
+            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold border ${
+              ongoingOnly ? 'bg-[#0F2429] text-white border-[#0F2429]' : 'bg-[#F6FAFA] text-[#0F2429] border-[#DAE6E6]'
+            }`}
+          >
+            Ongoing Today
+          </button>
+          {(regionFilter !== 'All' || stateFilter !== 'All' || catFilter !== 'all' || freeOnly || ongoingOnly || searchQuery) && (
+            <button
+              type="button"
+              onClick={() => {
+                setRegionFilter('All');
+                setStateFilter('All');
+                setCatFilter('all');
+                setFreeOnly(false);
+                setOngoingOnly(false);
+                setSearchQuery('');
+              }}
+              className="min-h-[40px] px-3 rounded-xl text-xs font-semibold text-[#0F766E] hover:underline"
+            >
+              Reset All Filters
+            </button>
+          )}
+        </div>
+
         {/* Camps Newsletter Signup */}
         <div className="rounded-xl bg-[#F0FDFA] border border-teal-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div className="text-[#0F2429]">
-            <strong className="text-[#0F766E]">Free Camps Newsletter:</strong> Get weekly Chennai screening camp dates, blood donation drives &amp; seasonal precautions.
+            <strong className="text-[#0F766E]">Pan-State &amp; India Camps Newsletter:</strong> Weekly TN district screening dates, voluntary blood drives &amp; NOTTO organ pledge drives.
           </div>
           <span className="text-[11px] font-semibold text-[#0F766E] shrink-0">
             Subscribe anytime in the page footer below ↓

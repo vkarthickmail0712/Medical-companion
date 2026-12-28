@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bot,
+  Loader2,
   MessageCircleHeart,
   Phone,
   Send,
@@ -209,13 +210,14 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
   };
 
   return (
-    <div className="print-hidden fixed bottom-20 md:bottom-5 right-4 z-50 flex flex-col items-end gap-2">
+    <div className="print-hidden fixed bottom-[68px] md:bottom-4 right-3 sm:right-4 z-50 flex flex-col items-end gap-2">
       {/* Floating Chat Drawer */}
       {open && (
         <section
           role="dialog"
+          aria-modal="true"
           aria-label={t('sb_title')}
-          className="w-[calc(100vw-2rem)] sm:w-[400px] h-[540px] max-h-[76vh] bg-white border border-[#DAE6E6] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+          className="w-[calc(100vw-1.5rem)] sm:w-[400px] h-[520px] max-h-[74vh] bg-white border border-[#DAE6E6] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Drawer Header */}
           <div className="bg-[#0F766E] text-white px-4 py-3 space-y-2 shrink-0">
@@ -226,14 +228,14 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
                 </div>
                 <div>
                   <h3 className="font-display text-sm font-bold leading-tight">{t('sb_title')}</h3>
-                  <p className="text-[11px] text-white/85 leading-tight mt-0.5">{t('sb_subtitle')}</p>
+                  <p className="text-[11px] text-teal-100 leading-tight mt-0.5">{t('sb_subtitle')}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close Seva Buddy"
-                className="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/15 flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -242,9 +244,9 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
               <LanguageSwitcher compact onDark />
               <a
                 href="tel:108"
-                className="min-h-[30px] px-2.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                className="min-h-[36px] px-3 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
               >
-                <Phone className="w-3 h-3" />
+                <Phone className="w-3.5 h-3.5" />
                 {t('sb_emergency')}
               </a>
             </div>
@@ -271,7 +273,7 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
                     key={sc.id}
                     type="button"
                     onClick={() => jumpTo(sc)}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-white hover:bg-[#E6F4F3] border border-[#DAE6E6] hover:border-[#0F766E] text-[11px] font-semibold text-[#0F2429] transition-colors"
+                    className="min-h-[38px] px-2.5 rounded-lg bg-white hover:bg-[#E6F4F3] border border-[#DAE6E6] hover:border-[#0F766E] text-[11px] font-semibold text-[#0F2429] transition-colors"
                   >
                     {pick(sc.label)}
                   </button>
@@ -298,7 +300,7 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
                   <button
                     type="button"
                     onClick={() => jumpTo(m.shortcut!)}
-                    className="min-h-[30px] px-2.5 rounded-lg bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-bold inline-flex items-center gap-1"
+                    className="min-h-[38px] px-3 rounded-lg bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-bold inline-flex items-center gap-1"
                   >
                     {t('sb_open_section')}: {pick(m.shortcut.label)}
                     <ArrowRight className="w-3 h-3" />
@@ -309,7 +311,7 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
 
             {sending && (
               <div className="bg-white border border-[#DAE6E6] rounded-2xl rounded-tl-sm px-3 py-2 text-xs text-[#4A6066] inline-flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#0F766E] animate-pulse" />
+                <Loader2 className="w-3.5 h-3.5 text-[#0F766E] animate-spin" />
                 {t('sb_thinking')}
               </div>
             )}
@@ -326,21 +328,22 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
             <div className="flex items-center gap-2">
               <input
                 type="text"
+                aria-label={t('sb_placeholder')}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t('sb_placeholder')}
-                className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs"
+                className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs"
               />
               <button
                 type="submit"
                 disabled={sending || !input.trim()}
                 aria-label={t('sb_send')}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0"
+                className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1 shrink-0"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-[10px] text-[#4A6066] text-center">{t('sb_note')}</div>
+            <div className="text-[11px] text-[#4A6066] text-center">{t('sb_note')}</div>
           </form>
         </section>
       )}
@@ -351,9 +354,9 @@ export function SevaBuddyBot({ onNavigate }: SevaBuddyBotProps) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={t('sb_button')}
-        className="min-h-[50px] pl-3.5 pr-4 rounded-full bg-[#0F766E] hover:bg-[#0D5F59] text-white shadow-lg border-2 border-white inline-flex items-center gap-2 text-xs font-bold transition-transform active:scale-95"
+        className="min-h-[44px] px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white shadow-lg border border-white/80 inline-flex items-center gap-2 text-xs font-bold transition-transform active:scale-95 whitespace-nowrap"
       >
-        {open ? <X className="w-5 h-5" /> : <MessageCircleHeart className="w-5 h-5" />}
+        {open ? <X className="w-4 h-4 shrink-0" /> : <MessageCircleHeart className="w-4 h-4 shrink-0" />}
         <span>{t('sb_button')}</span>
       </button>
     </div>

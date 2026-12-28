@@ -76,12 +76,14 @@ const ROUTINE_IMPACT_MATRIX = [
 
 interface DecodeHubViewProps {
   initialSubTab?: DecodeSubTab;
+  onSubTabChange?: (sub: DecodeSubTab) => void;
   onBookEscort?: (note: string) => void;
   onOpenSyncCenter?: () => void;
 }
 
 export function DecodeHubView({
   initialSubTab = 'symptoms_decode',
+  onSubTabChange,
   onBookEscort,
   onOpenSyncCenter,
 }: DecodeHubViewProps) {
@@ -93,6 +95,11 @@ export function DecodeHubView({
   useEffect(() => {
     setSubTab(initialSubTab);
   }, [initialSubTab]);
+
+  const selectSubTab = (next: DecodeSubTab) => {
+    setSubTab(next);
+    onSubTabChange?.(next);
+  };
 
   const filteredMeds = useMemo(() => {
     const q = medSearch.trim().toLowerCase();
@@ -176,7 +183,7 @@ export function DecodeHubView({
                 href="https://medlineplus.gov/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[34px] px-3 rounded-lg bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
               >
                 MedlinePlus Ref <ExternalLink className="w-3 h-3" />
               </a>
@@ -184,7 +191,7 @@ export function DecodeHubView({
                 href="https://www.who.int/health-topics"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[34px] px-3 rounded-lg bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
               >
                 WHO Topics <ExternalLink className="w-3 h-3" />
               </a>
@@ -192,7 +199,7 @@ export function DecodeHubView({
                 href="https://www.youtube.com/results?search_query=clinical+vitals+lab+test+interpretation+medicine"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[34px] px-3 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-semibold text-red-700 inline-flex items-center gap-1"
+                className="min-h-[40px] px-3.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-semibold text-red-700 inline-flex items-center gap-1"
               >
                 <PlayCircle className="w-3.5 h-3.5" /> YouTube Lectures
               </a>
@@ -218,8 +225,8 @@ export function DecodeHubView({
               <div key={node.step} className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setSubTab(node.target)}
-                  className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                  onClick={() => selectSubTab(node.target)}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                     subTab === node.target
                       ? 'bg-[#0F2429] text-white border-[#0F2429]'
                       : 'bg-[#F6FAFA] text-[#0F2429] border-[#DAE6E6] hover:border-[#0F766E]'
@@ -244,7 +251,7 @@ export function DecodeHubView({
             <button
               key={key}
               type="button"
-              onClick={() => setSubTab(key)}
+              onClick={() => selectSubTab(key)}
               className={`min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
                 subTab === key
                   ? 'bg-[#0F766E] text-white border-[#0F766E]'
@@ -264,7 +271,7 @@ export function DecodeHubView({
           onBookAssist={(_serviceType, _addons, note) => {
             onBookEscort?.(note);
           }}
-          onOpenSymptomFinder={() => setSubTab('symptoms_decode')}
+          onOpenSymptomFinder={() => selectSubTab('symptoms_decode')}
         />
       )}
 
@@ -278,7 +285,7 @@ export function DecodeHubView({
       {subTab === 'disease_symptoms' && (
         <DiseasePatternsView
           onBookEscort={(note) => onBookEscort?.(note)}
-          onOpenSymptomFinder={() => setSubTab('symptoms_decode')}
+          onOpenSymptomFinder={() => selectSubTab('symptoms_decode')}
         />
       )}
 
@@ -331,6 +338,7 @@ export function DecodeHubView({
               <Search className="w-4 h-4 text-[#4A6066] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
+                aria-label="Search medicine or brand"
                 value={medSearch}
                 onChange={(e) => setMedSearch(e.target.value)}
                 placeholder="Search medicine, brand (Dolo, Pan-40, Glycomet, Telma, Ecosprin), purpose, or timing..."
@@ -338,6 +346,7 @@ export function DecodeHubView({
               />
             </div>
             <select
+              aria-label="Filter medicines by food timing"
               value={timingFilter}
               onChange={(e) => setTimingFilter(e.target.value as 'All' | FoodTimingTag)}
               className="md:col-span-4 min-h-[42px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-medium"
@@ -395,7 +404,7 @@ export function DecodeHubView({
                     href={`https://medlineplus.gov/druginfo/meds/search.html?query=${encodeURIComponent(med.genericName.split('/')[0].trim())}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[32px] px-2.5 rounded-lg bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
+                    className="min-h-[40px] px-3 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
                   >
                     MedlinePlus Drug Ref <ExternalLink className="w-3 h-3" />
                   </a>
@@ -403,7 +412,7 @@ export function DecodeHubView({
                     href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${med.genericName.split('/')[0].trim()} mechanism uses before after food`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[32px] px-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-semibold text-red-700 inline-flex items-center gap-1"
+                    className="min-h-[40px] px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-semibold text-red-700 inline-flex items-center gap-1"
                   >
                     <PlayCircle className="w-3 h-3" /> Watch Explanation
                   </a>
@@ -456,6 +465,7 @@ export function DecodeHubView({
               <Search className="w-4 h-4 text-[#4A6066] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
+                aria-label="Search disease care routine"
                 value={routineSearch}
                 onChange={(e) => setRoutineSearch(e.target.value)}
                 placeholder="Search disease routine (Diabetes, BP, Dengue, Asthma, GERD, Thyroid, Kidney, Arthritis, UTI, Anemia)..."
@@ -518,7 +528,7 @@ export function DecodeHubView({
                     href={`https://www.nhs.uk/search/results?q=${encodeURIComponent(r.disease)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[32px] px-2.5 rounded-lg bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
+                    className="min-h-[40px] px-3 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1"
                   >
                     NHS / WHO Guide <ExternalLink className="w-3 h-3" />
                   </a>
@@ -526,7 +536,7 @@ export function DecodeHubView({
                     href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${r.disease} daily routine diet prevention tips India`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[32px] px-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-semibold text-red-700 inline-flex items-center gap-1"
+                    className="min-h-[40px] px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-semibold text-red-700 inline-flex items-center gap-1"
                   >
                     <PlayCircle className="w-3 h-3" /> YouTube Care Tips
                   </a>

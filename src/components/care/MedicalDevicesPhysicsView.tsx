@@ -180,7 +180,7 @@ export function MedicalDevicesPhysicsView() {
                     href={bl.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[34px] px-3 rounded-lg bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold inline-flex items-center gap-1"
+                    className="min-h-[40px] px-3 rounded-xl bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold inline-flex items-center gap-1"
                   >
                     {bl.platform}
                     <ExternalLink className="w-3 h-3" />
@@ -193,7 +193,7 @@ export function MedicalDevicesPhysicsView() {
                   href={dev.youtubeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[34px] px-3 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-semibold inline-flex items-center gap-1.5"
+                  className="min-h-[40px] px-3 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-semibold inline-flex items-center gap-1.5"
                 >
                   <PlayCircle className="w-3.5 h-3.5" />
                   {dev.youtubeLabel}
@@ -203,7 +203,7 @@ export function MedicalDevicesPhysicsView() {
                   href={dev.refUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[34px] px-3 rounded-lg border border-[#DAE6E6] hover:border-[#0F766E] text-[#0F2429] text-[11px] font-semibold inline-flex items-center gap-1"
+                  className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] text-[#0F2429] text-[11px] font-semibold inline-flex items-center gap-1"
                 >
                   {dev.refLabel}
                   <ExternalLink className="w-3 h-3" />

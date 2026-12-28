@@ -239,7 +239,7 @@ export function BodyAnatomyPhysiologyView({
                         setSide(spot.side);
                         setSelectedSpotId(spot.id);
                       }}
-                      className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      className={`min-h-[40px] px-3 rounded-xl text-[11px] font-semibold border transition-colors ${
                         isActive
                           ? 'text-white border-transparent'
                           : 'bg-[#F6FAFA] text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'

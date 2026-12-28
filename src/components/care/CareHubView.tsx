@@ -6,7 +6,9 @@ import {
   Building2,
   Calculator,
   Calendar,
+  Crown,
   Database,
+  Droplets,
   GraduationCap,
   HandHeart,
   HelpCircle,
@@ -27,6 +29,7 @@ import { HospitalsDirectory } from '../HospitalsDirectory';
 import { AmbulancesDirectoryView } from './AmbulancesDirectoryView';
 import { AyushAndHealingView } from './AyushAndHealingView';
 import { BodyAnatomyPhysiologyView } from './BodyAnatomyPhysiologyView';
+import { BloodAndDonorHubView, type DonorHubSubTab } from './BloodAndDonorHubView';
 import { CampsCalendarView } from './CampsCalendarView';
 import { CareCostCalculatorView } from './CareCostCalculatorView';
 import { CareAssistantChat } from './CareAssistantChat';
@@ -70,9 +73,10 @@ export type CareHubSubTab =
   | 'updates'
   | 'calculator'
   | 'seva'
+  | 'donors'
   | 'memberships';
 
-const HUB_CLUSTERS: Array<{
+export const HUB_CLUSTERS: Array<{
   id: string;
   label: string;
   items: ReadonlyArray<readonly [CareHubSubTab, string, typeof Building2]>;
@@ -82,6 +86,7 @@ const HUB_CLUSTERS: Array<{
     label: 'Care & Hospitals',
     items: [
       ['seva', 'Free Seva Volunteers (₹0)', HandHeart],
+      ['donors', 'Blood Bank & Donors (36)', Droplets],
       ['directory', 'Chennai Hospitals (27)', Building2],
       ['shop', 'Symptoms & Med Shop', ShoppingBag],
       ['ambulances', 'TN Ambulances (108)', Ambulance],
@@ -98,7 +103,7 @@ const HUB_CLUSTERS: Array<{
       ['wellness', 'BMI & Vaccines (0–70+)', Activity],
       ['diet', 'Diet Advisor & Tracker', Utensils],
       ['ayush', 'AYUSH & Holistic Care', Leaf],
-      ['camps', 'Camps Calendar', Calendar],
+      ['camps', 'Camps: TN & India (30)', Calendar],
     ],
   },
   {
@@ -108,6 +113,7 @@ const HUB_CLUSTERS: Array<{
       ['calculator', 'Cost & 10 km Calculator', Calculator],
       ['insurers', 'Policy Decode & IT TPAs', ShieldCheck],
       ['schemes', 'Govt Schemes (16)', Landmark],
+      ['memberships', 'Memberships & Care Passes', Crown],
       ['guide', 'Hospital Guide & Labs', BookOpen],
     ],
   },
@@ -134,14 +140,18 @@ interface CareHubViewProps {
   subTab: CareHubSubTab;
   supportSubTab?: SupportJumpTab;
   decodeSubTab?: DecodeSubTab;
+  donorSubTab?: DonorHubSubTab;
   onChangeSubTab: (next: CareHubSubTab) => void;
+  onChangeSupportSubTab?: (next: SupportJumpTab) => void;
+  onChangeDecodeSubTab?: (next: DecodeSubTab) => void;
+  onChangeDonorSubTab?: (next: DonorHubSubTab) => void;
   onBookHospital: (hospital: HospitalPlace) => void;
   onRequestFacility: (addonId?: string) => void;
   onBookDepartmentSupport: (serviceType: ServiceType, addons: string[], hospitalName?: string) => void;
   onBookPhysioHome: () => void;
   onRequestFreeSeva?: (volunteerName?: string) => void;
   onOpenRecoveryTracker?: () => void;
-  onNavigateApp?: (tab: 'book' | 'recovery') => void;
+  onNavigateApp?: (tab: 'book' | 'recovery' | 'records' | 'track' | 'profile') => void;
   onNotify: (msg: string, tone?: 'ok' | 'alert') => void;
 }
 
@@ -149,7 +159,11 @@ export function CareHubView({
   subTab,
   supportSubTab = 'faqs',
   decodeSubTab = 'symptoms_decode',
+  donorSubTab = 'blood_banks',
   onChangeSubTab,
+  onChangeSupportSubTab,
+  onChangeDecodeSubTab,
+  onChangeDonorSubTab,
   onBookHospital,
   onRequestFacility,
   onBookDepartmentSupport,
@@ -180,7 +194,7 @@ export function CareHubView({
                 key={cluster.id}
                 type="button"
                 onClick={() => onChangeSubTab(cluster.items[0][0])}
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                   isActiveCluster
                     ? 'bg-[#0F766E] text-white'
                     : 'bg-[#F6FAFA] text-[#4A6066] hover:text-[#0F2429]'
@@ -197,7 +211,7 @@ export function CareHubView({
               key={key}
               type="button"
               onClick={() => onChangeSubTab(key)}
-              className={`min-h-[36px] px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
+              className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
                 subTab === key
                   ? 'bg-[#0F2429] text-white border-[#0F2429]'
                   : 'bg-[#F6FAFA] text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'
@@ -343,6 +357,7 @@ export function CareHubView({
       {subTab === 'support' && (
         <HelpSupportHubView
           initialSubTab={supportSubTab}
+          onSubTabChange={onChangeSupportSubTab}
           onNotify={onNotify}
           onNavigateCare={onChangeSubTab}
           onNavigateApp={onNavigateApp}
@@ -352,6 +367,7 @@ export function CareHubView({
       {subTab === 'decode' && (
         <DecodeHubView
           initialSubTab={decodeSubTab}
+          onSubTabChange={onChangeDecodeSubTab}
           onBookEscort={(note) => {
             onBookDepartmentSupport('hospital_escort', ['report_collection']);
             onNotify(note);
@@ -389,6 +405,20 @@ export function CareHubView({
         <SevaVolunteerHubView
           onRequestFreeSeva={(vol) => {
             onRequestFreeSeva?.(vol?.name);
+          }}
+          onOpenDonorOnboarding={() => onChangeSubTab('donors')}
+          onNotify={onNotify}
+        />
+      )}
+
+      {subTab === 'donors' && (
+        <BloodAndDonorHubView
+          initialSubTab={donorSubTab}
+          onSubTabChange={onChangeDonorSubTab}
+          onRequestFreeSeva={(name) => onRequestFreeSeva?.(name)}
+          onBookEscort={(hospitalName, note) => {
+            onBookDepartmentSupport('hospital_escort', ['report_collection'], hospitalName);
+            onNotify(note);
           }}
           onNotify={onNotify}
         />

@@ -261,11 +261,34 @@ export interface InsuranceKycRecord {
 // Post-Treatment Recovery & NHCX Claims Platform Types (ABDM / ABHA-aligned)
 // ============================================================================
 
+export type PlatformPersona =
+  | 'patient'
+  | 'attender'
+  | 'companion'
+  | 'hospital_submitter'
+  | 'insurance_tpa'
+  | 'business_owner'
+  | 'super_admin';
+
+export type EnterpriseRole =
+  | 'hospital_submitter'
+  | 'insurance_tpa'
+  | 'business_owner'
+  | 'super_admin';
+
+export type EnterpriseModuleId =
+  | 'triage_discharges'
+  | 'dispatch_ops'
+  | 'claims_nhcx'
+  | 'protocol_cms'
+  | 'analytics_audit';
+
 export type RecoveryRole =
   | 'patient'
   | 'caregiver'
   | 'hospital_submitter'
   | 'insurance_tpa'
+  | 'business_owner'
   | 'super_admin';
 
 export type PreferredLang = 'en' | 'ta' | 'hi';
@@ -402,6 +425,7 @@ export interface PatientRecoveryCase {
   hospitalName: string;
   doctorName: string;
   protocolId: string;
+  frozenProtocolVersion?: string;
   uhid: string;
   diagnosisText: string;
   procedureSubtype?: string;
@@ -522,6 +546,10 @@ export interface InsuranceClaim {
   lineItems: ClaimLineItem[];
   queries: ClaimQuery[];
   notes?: string;
+  version?: number;
+  asyncAckStatus?: '202_accepted_queued' | 'acknowledged';
+  utrNumber?: string;
+  settledAtMs?: number;
   createdAtMs: number;
   updatedAtMs: number;
 }

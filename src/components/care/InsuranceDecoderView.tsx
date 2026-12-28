@@ -326,7 +326,7 @@ export function InsuranceDecoderView({ onBookInsuranceHelp }: InsuranceDecoderVi
                   <button
                     type="button"
                     onClick={() => toggleCompare(ins.id)}
-                    className={`min-h-[28px] px-2.5 rounded-lg font-semibold border ${
+                    className={`min-h-[40px] px-3 rounded-xl font-semibold border ${
                       isCompared
                         ? 'bg-[#0F766E] text-white border-[#0F766E]'
                         : 'bg-[#F6FAFA] text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'

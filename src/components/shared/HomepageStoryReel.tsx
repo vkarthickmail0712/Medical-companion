@@ -685,10 +685,10 @@ export function HomepageStoryReel({ onNavigate, onStartBooking }: HomepageStoryR
                   <button
                     type="button"
                     onClick={() => setVoiceOn((v) => !v)}
-                    className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-colors ${
+                    className={`min-h-[40px] px-3 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-colors ${
                       voiceOn
                         ? 'bg-[#0F766E] border-teal-400 text-white'
-                        : 'bg-white/10 border-white/20 text-white/85 hover:bg-white/20'
+                        : 'bg-white/10 border-white/20 text-white/90 hover:bg-white/20'
                     }`}
                   >
                     {voiceOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -700,7 +700,7 @@ export function HomepageStoryReel({ onNavigate, onStartBooking }: HomepageStoryR
                     type="button"
                     onClick={closeModal}
                     aria-label="Close story player"
-                    className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center"
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center"
                   >
                     <X className="w-4 h-4" />
                   </button>

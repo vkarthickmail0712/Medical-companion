@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -21,46 +21,39 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import {
+  BookOpen,
   Building2,
   CheckCircle2,
-  ClipboardList,
-  FileScan,
   HeartPulse,
-  Home,
-  Navigation,
+  Phone,
   ShieldAlert,
+  ShieldCheck,
+  TrendingUp,
+  UserCheck,
   UserCircle,
+  Users,
   X,
 } from 'lucide-react';
-import { AbhaRecordsView } from './components/AbhaRecordsView';
-import { AdminSafetyDesk } from './components/AdminSafetyDesk';
-import { BookingPanel, type BookingDraft } from './components/BookingPanel';
-import { CareHubView, type CareHubSubTab } from './components/care/CareHubView';
-import { CityMap } from './components/CityMap';
-import { CompanionDashboard } from './components/CompanionDashboard';
+import { type BookingDraft } from './components/BookingPanel';
+import { type CareHubSubTab } from './components/care/CareHubView';
+import { type DonorHubSubTab } from './components/care/BloodAndDonorHubView';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LiveTrackingView } from './components/LiveTrackingView';
-import { ProfileView } from './components/ProfileView';
-import { RecoveryHub } from './components/recovery/RecoveryHub';
 import { type DecodeSubTab } from './components/care/DecodeHubView';
-import heroCareImg from './assets/images/manitha_hero_care_1798390325408.jpg';
 import { CorporateFooter } from './components/shared/CorporateFooter';
-import { CorporateHeaderMenu, type SupportJumpTab } from './components/shared/CorporateHeaderMenu';
+import { CorporateHeaderMenu, type MenuItemTarget, type NavAppTab, type SupportJumpTab } from './components/shared/CorporateHeaderMenu';
 import { FloatingQuickDock } from './components/shared/FloatingQuickDock';
-import { HomepageStoryReel } from './components/shared/HomepageStoryReel';
-import { PersonaJourneyBar } from './components/shared/PersonaJourneyBar';
+import { QrScannerModal } from './components/shared/QrPassModal';
 import { SevaBuddyBot } from './components/shared/SevaBuddyBot';
-import { ThirukkuralBanner } from './components/shared/ThirukkuralBanner';
-import { WorkflowStepper } from './components/shared/WorkflowStepper';
+import { SkeletonCard } from './design-system/AsyncPrimitives';
+import { useRecoveryPlatformState } from './hooks/useRecoveryPlatformState';
 import { LanguageProvider, LanguageSwitcher, useLanguage } from './i18n/LanguageContext';
-import { DataFreshnessBar, DataUpdateEngineProvider } from './lib/dataUpdateEngine';
+import { DataUpdateEngineProvider } from './lib/dataUpdateEngine';
 import {
   DEFAULT_PATIENT_PROFILE,
   HOSPITALS,
   INITIAL_COMPANIONS,
   MILESTONES,
   SERVICES,
-  SUPPORTIVE_FACILITIES,
   TIME_SLOTS,
   calculateEstimate,
   createSampleBooking,
@@ -74,20 +67,29 @@ import {
   handleFirestoreError,
   testConnection,
 } from './lib/firebase';
+import { ConsumerMobileShell, type ConsumerTab } from './shells/ConsumerMobileShell';
 import type {
   AbhaIdentity,
   BookingRecord,
   ChatMessage,
   CompanionProfile,
+  EnterpriseRole,
   HealthRecord,
   InsuranceClaim,
   InsuranceKycRecord,
   PatientProfile,
   PatientRecoveryCase,
+  PlatformPersona,
+  RecoveryRole,
   SosAlertRecord,
 } from './types';
 
-type ActiveTab = 'book' | 'hospitals' | 'recovery' | 'records' | 'track' | 'companion' | 'admin' | 'profile';
+const CompanionFieldShell = lazy(() =>
+  import('./shells/CompanionFieldShell').then((m) => ({ default: m.CompanionFieldShell })),
+);
+const EnterpriseDesktopShell = lazy(() =>
+  import('./shells/EnterpriseDesktopShell').then((m) => ({ default: m.EnterpriseDesktopShell })),
+);
 
 const LOCAL_BOOKINGS_KEY = 'manithaneeyam_bookings_v1';
 const LOCAL_PROFILE_KEY = 'manithaneeyam_profile_v1';
@@ -136,14 +138,91 @@ function randomOtp(): string {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
+function parseInitialRoute(): {
+  persona: PlatformPersona;
+  consumerTab: ConsumerTab;
+  careDirectoryOpen: boolean;
+  careSubTab: CareHubSubTab;
+} {
+  if (typeof window === 'undefined') {
+    return { persona: 'patient', consumerTab: 'home', careDirectoryOpen: false, careSubTab: 'directory' };
+  }
+  const path = window.location.pathname.toLowerCase();
+  if (path.startsWith('/admin') || path.startsWith('/cms') || path.startsWith('/audit')) {
+    return { persona: 'super_admin', consumerTab: 'home', careDirectoryOpen: false, careSubTab: 'directory' };
+  }
+  if (path.startsWith('/ops')) {
+    return { persona: 'business_owner', consumerTab: 'home', careDirectoryOpen: false, careSubTab: 'directory' };
+  }
+  if (path.startsWith('/hospital')) {
+    return { persona: 'hospital_submitter', consumerTab: 'home', careDirectoryOpen: false, careSubTab: 'directory' };
+  }
+  if (path.startsWith('/insurer')) {
+    return { persona: 'insurance_tpa', consumerTab: 'home', careDirectoryOpen: false, careSubTab: 'directory' };
+  }
+  if (path.startsWith('/companion')) {
+    return { persona: 'companion', consumerTab: 'home', careDirectoryOpen: false, careSubTab: 'directory' };
+  }
+  if (path.startsWith('/recovery')) {
+    return { persona: 'patient', consumerTab: 'recovery', careDirectoryOpen: false, careSubTab: 'directory' };
+  }
+  if (path.startsWith('/donors')) {
+    return { persona: 'patient', consumerTab: 'home', careDirectoryOpen: true, careSubTab: 'donors' };
+  }
+  if (path.startsWith('/camps')) {
+    return { persona: 'patient', consumerTab: 'home', careDirectoryOpen: true, careSubTab: 'camps' };
+  }
+  if (path.startsWith('/seva')) {
+    return { persona: 'patient', consumerTab: 'home', careDirectoryOpen: true, careSubTab: 'seva' };
+  }
+  if (path.startsWith('/calculator')) {
+    return { persona: 'patient', consumerTab: 'home', careDirectoryOpen: true, careSubTab: 'calculator' };
+  }
+  return { persona: 'patient', consumerTab: 'home', careDirectoryOpen: false, careSubTab: 'directory' };
+}
+
+const PERSONA_SWITCHER_GROUPS: Array<{
+  shellLabel: string;
+  items: Array<{ id: PlatformPersona; label: string; Icon: typeof HeartPulse }>;
+}> = [
+  {
+    shellLabel: 'Consumer',
+    items: [
+      { id: 'patient', label: 'Patient', Icon: HeartPulse },
+      { id: 'attender', label: 'Family Attender', Icon: Users },
+    ],
+  },
+  {
+    shellLabel: 'Field',
+    items: [{ id: 'companion', label: 'Companion', Icon: UserCheck }],
+  },
+  {
+    shellLabel: 'Enterprise',
+    items: [
+      { id: 'hospital_submitter', label: 'Hospital', Icon: Building2 },
+      { id: 'insurance_tpa', label: 'Insurance / TPA', Icon: ShieldCheck },
+      { id: 'business_owner', label: 'Business Ops', Icon: TrendingUp },
+      { id: 'super_admin', label: 'IT / Admin', Icon: ShieldAlert },
+    ],
+  },
+];
+
 function AppShell() {
   const { t } = useLanguage();
+  const initialRoute = useMemo(() => parseInitialRoute(), []);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [tab, setTab] = useState<ActiveTab>('book');
-  const [careHubSubTab, setCareHubSubTab] = useState<CareHubSubTab>('directory');
+  const [persona, setPersona] = useState<PlatformPersona>(initialRoute.persona);
+  const [consumerTab, setConsumerTab] = useState<ConsumerTab>(initialRoute.consumerTab);
+  const [bookSubView, setBookSubView] = useState<'new' | 'track'>('new');
+  const [claimsSubView, setClaimsSubView] = useState<'claims' | 'abha'>('claims');
+  const [careDirectoryOpen, setCareDirectoryOpen] = useState(initialRoute.careDirectoryOpen);
+  const [careHubSubTab, setCareHubSubTab] = useState<CareHubSubTab>(initialRoute.careSubTab);
   const [supportSubTab, setSupportSubTab] = useState<SupportJumpTab>('faqs');
   const [decodeSubTab, setDecodeSubTab] = useState<DecodeSubTab>('symptoms_decode');
+  const [donorSubTab, setDonorSubTab] = useState<DonorHubSubTab>('blood_banks');
+  const [showSosModal, setShowSosModal] = useState(false);
+  const [showGlobalQrScanner, setShowGlobalQrScanner] = useState(false);
   const [companions, setCompanions] = useState<CompanionProfile[]>(INITIAL_COMPANIONS);
   const [companionOnline, setCompanionOnline] = useState(true);
   const [profile, setProfile] = useState<PatientProfile>(() => {
@@ -231,14 +310,11 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    const TAB_TITLES: Record<string, string> = {
-      book: 'Book a Hospital Companion',
-      hospitals: 'Care, Hospitals & Insurance Hub',
-      recovery: 'Post-Treatment Recovery & Claims',
-      records: 'ABHA Health Records & KYC',
-      track: 'Live Visit Tracking',
-      companion: 'Attender Shift Dashboard',
-      admin: 'Safety & Operations Desk',
+    const CONSUMER_TITLES: Record<ConsumerTab, string> = {
+      home: 'Calm Companion & Recovery Home',
+      book_help: bookSubView === 'track' ? 'Live Visit Tracking & OTP' : 'Book a Hospital Companion',
+      recovery: 'Post-Treatment Recovery & Daily Checklist',
+      claims: claimsSubView === 'abha' ? 'ABHA Health Records & KYC' : 'NHCX Claims & Receipts',
       profile: 'Patient Profile & Privacy',
     };
     const CARE_TITLES: Record<string, string> = {
@@ -250,20 +326,32 @@ function AppShell() {
       schemes: 'Government Health Schemes',
       offers: 'Offers, Coupons & Plans',
       seva: '100% Free Seva Volunteers',
+      donors: 'Blood Banks, Organ Donors & Onboarding',
       decode: 'Decode Symptoms, Tests & Medicines',
       updates: 'Data Updates Center',
       library: 'Books & PhD References',
       patterns: 'Top 30 Disease Trends',
+      anatomy: 'Body Anatomy & Physiology',
       ayush: 'AYUSH & Holistic Care',
       wellness: 'Wellness & Vaccines',
+      memberships: 'Memberships & Care Passes',
       support: 'About, FAQs, Reviews & Admin',
     };
-    const sectionLabel =
-      tab === 'hospitals'
-        ? CARE_TITLES[careHubSubTab] || TAB_TITLES.hospitals
-        : TAB_TITLES[tab] || 'Manitha Neeyam';
-    document.title = `${sectionLabel} • Manitha Neeyam`;
-  }, [tab, careHubSubTab]);
+    const PERSONA_TITLES: Record<PlatformPersona, string> = {
+      patient: careDirectoryOpen
+        ? CARE_TITLES[careHubSubTab] || 'Care Directories'
+        : CONSUMER_TITLES[consumerTab],
+      attender: careDirectoryOpen
+        ? CARE_TITLES[careHubSubTab] || 'Care Directories'
+        : `${CONSUMER_TITLES[consumerTab]} (Attender)`,
+      companion: 'Field Companion Shift Console',
+      hospital_submitter: 'Hospital Clinical & TPA Console',
+      insurance_tpa: 'Insurer / TPA Adjudication Desk',
+      business_owner: 'Business Operations & Unit Economics',
+      super_admin: 'IT Security, GxP & Platform Admin',
+    };
+    document.title = `${PERSONA_TITLES[persona]} • Manitha Neeyam`;
+  }, [persona, consumerTab, bookSubView, claimsSubView, careDirectoryOpen, careHubSubTab]);
 
   const [draft, setDraft] = useState<BookingDraft>({
     serviceType: 'hospital_escort',
@@ -281,9 +369,17 @@ function AppShell() {
     companionId: INITIAL_COMPANIONS[0].id,
   });
 
+  const demoRolesEnabled = !import.meta.env.PROD || import.meta.env.VITE_ENABLE_DEMO_ROLES === 'true';
   const isAdmin = Boolean(
     user?.emailVerified && user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase(),
   );
+  const restrictedRoleDenied =
+    !demoRolesEnabled &&
+    !isAdmin &&
+    (persona === 'hospital_submitter' ||
+      persona === 'insurance_tpa' ||
+      persona === 'business_owner' ||
+      persona === 'super_admin');
 
   const notify = useCallback((text: string, tone: 'ok' | 'alert' = 'ok') => {
     setToast({ text, tone });
@@ -291,6 +387,94 @@ function AppShell() {
       setToast((prev) => (prev?.text === text ? null : prev));
     }, 3600);
   }, []);
+
+  const syncRecoveryCaseRemote = useCallback(
+    async (c: PatientRecoveryCase) => {
+      if (!user) return;
+      try {
+        const ref = doc(db, `users/${user.uid}/recoveryCases`, c.id);
+        const snap = await getDoc(ref);
+        const fields = {
+          patientName: c.patientName.slice(0, 80),
+          protocolId: c.protocolId.slice(0, 64),
+          diagnosisText: c.diagnosisText.slice(0, 160),
+          hospitalName: c.hospitalName.slice(0, 120),
+          uhid: c.uhid.slice(0, 40),
+          abhaNumber: c.abhaNumber.slice(0, 40),
+          status: c.status,
+          nextFollowupDate: c.nextFollowupDate.slice(0, 20),
+          updatedAt: serverTimestamp(),
+        };
+        if (snap.exists()) {
+          await updateDoc(ref, fields);
+        } else {
+          await setDoc(ref, {
+            ...fields,
+            ownerId: user.uid,
+            createdAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.warn('Recovery case remote sync skipped:', err);
+      }
+    },
+    [user],
+  );
+
+  const syncRecoveryClaimRemote = useCallback(
+    async (cl: InsuranceClaim) => {
+      if (!user) return;
+      try {
+        const ref = doc(db, `users/${user.uid}/recoveryClaims`, cl.id);
+        const snap = await getDoc(ref);
+        const fields = {
+          insurerName: cl.insurerName.slice(0, 100),
+          policyNumber: cl.policyNumber.slice(0, 60),
+          claimType: cl.claimType,
+          claimStatus: cl.claimStatus,
+          claimedAmount: cl.claimedAmount,
+          approvedAmount: cl.approvedAmount,
+          deductedAmount: cl.deductedAmount,
+          updatedAt: serverTimestamp(),
+        };
+        if (snap.exists()) {
+          await updateDoc(ref, fields);
+        } else {
+          await setDoc(ref, {
+            ...fields,
+            ownerId: user.uid,
+            caseId: cl.caseId.slice(0, 64),
+            createdAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.warn('Recovery claim remote sync skipped:', err);
+      }
+    },
+    [user],
+  );
+
+  const recoveryRoleForState: RecoveryRole = useMemo(() => {
+    if (persona === 'attender') return 'caregiver';
+    if (
+      persona === 'hospital_submitter' ||
+      persona === 'insurance_tpa' ||
+      persona === 'business_owner' ||
+      persona === 'super_admin'
+    ) {
+      return persona;
+    }
+    return 'patient';
+  }, [persona]);
+
+  const recoveryController = useRecoveryPlatformState({
+    role: recoveryRoleForState,
+    patientNameDefault: profile.displayName || user?.displayName || 'Patient',
+    isSignedIn: Boolean(user),
+    onSyncCaseRemote: syncRecoveryCaseRemote,
+    onSyncClaimRemote: syncRecoveryClaimRemote,
+    onNotify: notify,
+  });
 
   // Boot connection check & Auth listener
   useEffect(() => {
@@ -557,6 +741,16 @@ function AppShell() {
     );
     return unsub;
   }, [authReady, user, isAdmin]);
+
+  // Escape key dismissal for SOS modal
+  useEffect(() => {
+    if (!showSosModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSosModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showSosModal]);
 
   // Live Firestore health records & insurance KYC for authenticated owner
   useEffect(() => {
@@ -846,7 +1040,10 @@ function AppShell() {
       }
 
       setSelectedBookingId(id);
-      setTab('track');
+      setPersona((prev) => (prev === 'attender' ? 'attender' : 'patient'));
+      setCareDirectoryOpen(false);
+      setConsumerTab('book_help');
+      setBookSubView('track');
       notify(`Companion ${selectedCompanion.name} booked · Start OTP ${startOtp}`);
     } finally {
       setIsSubmitting(false);
@@ -1327,41 +1524,140 @@ function AppShell() {
     notify(`Live family tracking summary copied (${booking.shareCode}).`);
   };
 
+  const navigateFromLegacyTab = useCallback(
+    (
+      nextTab: NavAppTab,
+      opts?: {
+        careSubTab?: CareHubSubTab;
+        supportSubTab?: SupportJumpTab;
+        decodeSubTab?: DecodeSubTab;
+        donorSubTab?: DonorHubSubTab;
+      },
+    ) => {
+      if (opts?.careSubTab) setCareHubSubTab(opts.careSubTab);
+      if (opts?.supportSubTab) setSupportSubTab(opts.supportSubTab);
+      if (opts?.decodeSubTab) setDecodeSubTab(opts.decodeSubTab);
+      if (opts?.donorSubTab) setDonorSubTab(opts.donorSubTab);
+
+      if (nextTab === 'companion') {
+        setPersona('companion');
+        setCareDirectoryOpen(false);
+        return;
+      }
+      if (nextTab === 'admin') {
+        setPersona('super_admin');
+        setCareDirectoryOpen(false);
+        return;
+      }
+
+      setPersona((prev) => (prev === 'attender' ? 'attender' : 'patient'));
+      if (nextTab === 'hospitals') {
+        setConsumerTab('home');
+        setCareDirectoryOpen(true);
+        return;
+      }
+      setCareDirectoryOpen(false);
+      if (nextTab === 'recovery') {
+        setConsumerTab('recovery');
+      } else if (nextTab === 'claims') {
+        setConsumerTab('claims');
+        setClaimsSubView('claims');
+      } else if (nextTab === 'records') {
+        setConsumerTab('claims');
+        setClaimsSubView('abha');
+      } else if (nextTab === 'track') {
+        setConsumerTab('book_help');
+        setBookSubView('track');
+      } else if (nextTab === 'profile') {
+        setConsumerTab('profile');
+      } else {
+        setConsumerTab('book_help');
+        setBookSubView('new');
+      }
+    },
+    [],
+  );
+
+  const handleDesktopMenuSelect = useCallback(
+    (target: MenuItemTarget) => {
+      navigateFromLegacyTab(target.tab, {
+        careSubTab: target.careSubTab,
+        supportSubTab: target.supportSubTab,
+        decodeSubTab: target.decodeSubTab,
+        donorSubTab: target.donorSubTab,
+      });
+    },
+    [navigateFromLegacyTab],
+  );
+
+  const headerActiveTab: NavAppTab | 'home' = useMemo(() => {
+    if (persona === 'companion') return 'companion';
+    if (persona === 'super_admin' || persona === 'business_owner') return 'admin';
+    if (persona === 'hospital_submitter' || persona === 'insurance_tpa') return 'recovery';
+    if (careDirectoryOpen) return 'hospitals';
+    if (consumerTab === 'recovery') return 'recovery';
+    if (consumerTab === 'claims') return claimsSubView === 'abha' ? 'records' : 'claims';
+    if (consumerTab === 'book_help') return bookSubView === 'track' ? 'track' : 'book';
+    if (consumerTab === 'profile') return 'profile';
+    return 'home';
+  }, [persona, careDirectoryOpen, consumerTab, claimsSubView, bookSubView]);
+
+  const isConsumerShell = persona === 'patient' || persona === 'attender';
+  const isEnterpriseShell =
+    persona === 'hospital_submitter' ||
+    persona === 'insurance_tpa' ||
+    persona === 'business_owner' ||
+    persona === 'super_admin';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6FAFA] text-[#0F2429]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] overflow-x-hidden">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#0F766E] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
       >
         Skip to main content
       </a>
-      {/* Desktop Top Bar Contract: 1-line brand — concise nav links — 1 primary action */}
-      <header className="sticky top-0 z-30 h-[56px] sm:h-[64px] bg-white/95 backdrop-blur-md border-b border-[#DAE6E6]">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+
+      {/* Desktop Top Bar Contract: 1-line brand — desktop site menu — language & profile/sign-in */}
+      <header className="sticky top-0 z-30 h-[52px] sm:h-[64px] bg-white/95 backdrop-blur-md border-b border-[#CBD5E1]">
+        <div className="max-w-7xl mx-auto h-full px-2.5 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-3 xl:gap-5">
           <button
             type="button"
-            onClick={() => setTab('book')}
-            className="font-display text-lg font-extrabold tracking-tight text-[#0F766E] whitespace-nowrap shrink-0"
+            onClick={() => {
+              setPersona('patient');
+              setCareDirectoryOpen(false);
+              setConsumerTab('home');
+            }}
+            className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#0F766E] whitespace-nowrap min-w-0 truncate"
           >
             Manitha Neeyam
           </button>
 
           <CorporateHeaderMenu
-            onSelect={(target) => {
-              if (target.careSubTab) setCareHubSubTab(target.careSubTab);
-              if (target.supportSubTab) setSupportSubTab(target.supportSubTab);
-              if (target.decodeSubTab) setDecodeSubTab(target.decodeSubTab);
-              setTab(target.tab);
+            activeTab={headerActiveTab}
+            activeCareSubTab={careHubSubTab}
+            activeSupportSubTab={supportSubTab}
+            activeDecodeSubTab={decodeSubTab}
+            activeDonorSubTab={donorSubTab}
+            onSelect={handleDesktopMenuSelect}
+            onReturnHome={() => {
+              setPersona('patient');
+              setCareDirectoryOpen(false);
+              setConsumerTab('home');
             }}
           />
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <LanguageSwitcher compact />
             {user ? (
               <button
                 type="button"
-                onClick={() => setTab('profile')}
-                className="min-h-[40px] px-3 rounded-xl bg-[#EEF4F4] hover:bg-[#DAE6E6] text-xs font-semibold text-[#0F2429] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                onClick={() => {
+                  setPersona('patient');
+                  setCareDirectoryOpen(false);
+                  setConsumerTab('profile');
+                }}
+                className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[#F1F5F9] hover:bg-[#CBD5E1] text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
                 <UserCircle className="w-4 h-4 text-[#0F766E]" />
                 <span className="hidden sm:inline">{user.displayName?.split(' ')[0] || t('nav_profile')}</span>
@@ -1371,7 +1667,7 @@ function AppShell() {
                 type="button"
                 onClick={handleSignIn}
                 disabled={signingIn}
-                className="min-h-[40px] px-3 sm:px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                className="min-h-[40px] px-2.5 sm:px-4 rounded-xl bg-[#0F766E] hover:bg-[#0F5156] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
               >
                 {signingIn ? t('nav_signing_in') : t('nav_signin')}
               </button>
@@ -1380,26 +1676,66 @@ function AppShell() {
         </div>
       </header>
 
+      {/* Sandbox 7-Persona Switcher Ribbon (gated off in production unless VITE_ENABLE_DEMO_ROLES=true) */}
+      {demoRolesEnabled && (
+        <div className="bg-white border-b border-[#CBD5E1] px-3 sm:px-6 py-2">
+          <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto pb-0.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] border border-amber-300 px-2.5 py-1 rounded-md whitespace-nowrap shrink-0">
+              DEMO MODE · Sandbox
+            </span>
+            {PERSONA_SWITCHER_GROUPS.map((grp) => (
+              <div key={grp.shellLabel} className="inline-flex items-center gap-1 pl-2 border-l border-[#E2E8F0] shrink-0">
+                <span className="text-[10px] font-bold uppercase text-[#475569] mr-0.5 whitespace-nowrap">
+                  {grp.shellLabel}:
+                </span>
+                {grp.items.map(({ id, label, Icon }) => {
+                  const selected = persona === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setPersona(id);
+                        setCareDirectoryOpen(false);
+                      }}
+                      className={`min-h-[38px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
+                        selected
+                          ? 'bg-[#0F2429] text-white'
+                          : 'bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1] hover:border-[#0F766E]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
       <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 focus:outline-none">
         {!isOnline && (
           <div
             role="status"
             aria-live="polite"
-            className="mb-4 rounded-xl bg-[#FFFBEB] border border-amber-300 px-4 py-2.5 text-xs font-medium text-[#92400E] flex items-center justify-between gap-2"
+            className="mb-4 rounded-xl bg-[#FEF3C7] border border-amber-300 px-4 py-2.5 text-xs font-medium text-[#92400E] flex items-center justify-between gap-2"
           >
             <span>You are offline. Saved recovery logs and guides remain available locally; live sync resumes when reconnected.</span>
           </div>
         )}
+
         {/* Toast feedback banner */}
         {toast && (
           <div
             role="status"
             aria-live="polite"
-            className={`fixed top-[68px] right-4 z-50 max-w-sm rounded-xl border px-4 py-3 shadow-lg flex items-center gap-2.5 text-sm font-medium transition-all ${
+            className={`fixed top-[60px] sm:top-[68px] left-3 right-3 sm:left-auto sm:right-4 z-50 sm:max-w-sm rounded-xl border px-4 py-2.5 shadow-lg flex items-center gap-2.5 text-sm font-medium transition-all ${
               toast.tone === 'alert'
-                ? 'bg-red-600 text-white border-red-700'
-                : 'bg-[#0F2429] text-white border-[#1C3840]'
+                ? 'bg-[#DC2626] text-white border-[#B91C1C]'
+                : 'bg-[#0F172A] text-white border-[#1E293B]'
             }`}
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -1408,495 +1744,108 @@ function AppShell() {
               type="button"
               onClick={() => setToast(null)}
               aria-label="Dismiss notification"
-              className="opacity-80 hover:opacity-100"
+              className="min-w-[36px] min-h-[36px] rounded-lg inline-flex items-center justify-center opacity-90 hover:opacity-100 hover:bg-white/10 shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {tab === 'book' && (
-          <div className="space-y-6">
-            {/* Editorial hero header with generated companion care illustration */}
-            <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F2429] tracking-tight text-balance">
-                    Trusted hospital attenders, ready when family cannot be there
-                  </h1>
-                  <p className="text-sm text-[#4A6066] mt-1.5 max-w-2xl leading-relaxed">
-                    Book verified companions for outpatient visits, bedside sitting, blood/X-ray/urine tests, TPA insurance desks, medicines, and daily or weekly home care.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDecodeSubTab('medicine_decode');
-                      setCareHubSubTab('decode');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[44px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors shadow-xs"
-                  >
-                    Open Decode Center
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('seva');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[44px] px-4 rounded-xl border border-emerald-300 hover:border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                  >
-                    Free Seva Volunteers (₹0)
-                  </button>
-                  {activeBooking && activeBooking.status !== 'completed' && activeBooking.status !== 'cancelled' && (
-                    <button
-                      type="button"
-                      onClick={() => setTab('track')}
-                      className="min-h-[44px] px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100 text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
-                    >
-                      <Navigation className="w-3.5 h-3.5" />
-                      Track visit ({activeBooking.id})
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs font-semibold text-[#0F766E]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('calculator');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[36px] hover:underline whitespace-nowrap"
-                  >
-                    Cost &amp; 10 km Calculator
-                  </button>
-                  <a
-                    href="/manitha-neeyam-user-guide.pdf"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[36px] inline-flex items-center hover:underline whitespace-nowrap"
-                  >
-                    User Guide (PDF)
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('offers');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[36px] hover:underline whitespace-nowrap"
-                  >
-                    Offers &amp; Plans
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('patterns');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[36px] hover:underline whitespace-nowrap"
-                  >
-                    Disease Trends (Top 30)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('anatomy');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[36px] hover:underline whitespace-nowrap"
-                  >
-                    Anatomy &amp; Physiology
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('library');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[36px] hover:underline whitespace-nowrap"
-                  >
-                    Books &amp; PhD Hub
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCareHubSubTab('ayush');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[36px] hover:underline whitespace-nowrap"
-                  >
-                    AYUSH Care
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSupportSubTab('reviews');
-                      setCareHubSubTab('support');
-                      setTab('hospitals');
-                    }}
-                    className="min-h-[36px] hover:underline whitespace-nowrap"
-                  >
-                    Reviews &amp; Mail Admin
-                  </button>
-                </div>
-              </div>
-              <div className="lg:col-span-5">
-                <div className="rounded-2xl overflow-hidden border border-[#DAE6E6] bg-[#F6FAFA] aspect-[16/10]">
-                  <img
-                    src={heroCareImg}
-                    alt="Verified Manitha Neeyam hospital companion assisting an elderly parent calmly inside a modern hospital corridor"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
+        {/* Production RBAC HTTP 403 Route Guard */}
+        {restrictedRoleDenied && (
+          <div
+            role="alert"
+            className="bg-white border border-red-300 rounded-2xl p-6 sm:p-8 max-w-xl mx-auto text-center space-y-3"
+          >
+            <div className="text-xs font-bold uppercase tracking-wider text-[#DC2626]">
+              HTTP 403 · Access Restricted
             </div>
-
-            {/* 10-Minute Periodic Data Freshness Bar */}
-            <DataFreshnessBar
-              onOpenSyncCenter={() => {
-                setCareHubSubTab('updates');
-                setTab('hospitals');
-              }}
-            />
-
-            {/* Interactive Story Reel Slideshow (above Thirukkural banner) */}
-            <HomepageStoryReel
-              onNavigate={(careSubTab, supTab) => {
-                if (supTab) setSupportSubTab(supTab);
-                setCareHubSubTab(careSubTab);
-                setTab('hospitals');
-              }}
-              onStartBooking={() => {
-                document.getElementById('booking-panel-section')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            />
-
-            {/* Running 3-Language Thirukkural Inspiration Slider (Helping Buddy for Patients) */}
-            <ThirukkuralBanner />
-
-            <PersonaJourneyBar
-              onNavigate={(target) => {
-                if (target.careSubTab) setCareHubSubTab(target.careSubTab);
-                setTab(target.tab);
-              }}
-            />
-
-            {/* 2-Column Split on Desktop (Map + Facilities Left, Booking Sheet Right), Stacked Mobile-First */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-6 xl:col-span-7 flex flex-col gap-5">
-                <CityMap
-                  companions={companions}
-                  hospitals={HOSPITALS}
-                  selectedCompanionId={draft.companionId}
-                  selectedHospitalName={draft.hospitalName}
-                  pickupLabel={draft.pickupAddress}
-                  onSelectCompanion={(c) => {
-                    setDraft((prev) => ({ ...prev, companionId: c.id }));
-                    notify(`Selected ${c.name} (${c.etaMinutes} min away).`);
-                  }}
-                  onSelectHospital={(h) => {
-                    setDraft((prev) => ({ ...prev, hospitalName: h.name }));
-                  }}
-                  onUseCurrentLocation={handleUseCurrentLocation}
-                />
-
-                {/* Supportive Facilities Overview (balances left column with booking sheet) */}
-                <div className="bg-white border border-[#DAE6E6] rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <h2 className="font-display text-base font-bold text-[#0F2429]">
-                        Coverage Across {HOSPITALS.length} Chennai Hospitals
-                      </h2>
-                      <p className="text-xs text-[#4A6066] mt-0.5">
-                        Private multi-specialty, government medical colleges, specialty institutes &amp; trusts.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setTab('hospitals')}
-                      className="min-h-[38px] px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100 text-xs font-semibold whitespace-nowrap shrink-0"
-                    >
-                      Explore All
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    {SUPPORTIVE_FACILITIES.slice(0, 6).map((fac) => (
-                      <div
-                        key={fac.id}
-                        className="rounded-xl bg-[#F6FAFA] border border-[#EEF4F4] p-3"
-                      >
-                        <div className="text-xs font-semibold text-[#0F2429]">{fac.title}</div>
-                        <p className="text-[11px] text-[#4A6066] mt-0.5 leading-relaxed">
-                          {fac.summary}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="pt-2 border-t border-[#EEF4F4] flex items-center justify-between gap-2 text-xs text-[#4A6066] flex-wrap">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('shop');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-bold hover:underline"
-                      >
-                        Symptoms &amp; Med Shop
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('patterns');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-bold hover:underline"
-                      >
-                        Disease Patterns (Top 30)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('library');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-bold hover:underline"
-                      >
-                        Study &amp; PhD Theses
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('ayush');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-bold hover:underline"
-                      >
-                        AYUSH &amp; Siddha / Ayurveda
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('anatomy');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-bold hover:underline"
-                      >
-                        Body Anatomy Map
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('offers');
-                          setTab('hospitals');
-                        }}
-                        className="text-amber-800 font-semibold hover:underline"
-                      >
-                        Offers &amp; Coupons
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('updates');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Data Updates (10-min)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('guide');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-semibold hover:underline"
-                      >
-                        How Hospitals Work
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('camps');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Free Camps
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('insurers');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Top 20 Insurers
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('schemes');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Govt Schemes
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('ambulances');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#DC2626] font-medium hover:underline"
-                      >
-                        TN Ambulances
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('diet');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Diet Advisor
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('wellness');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        BMI &amp; Vaccines
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('departments');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Dept Mind Map
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('support');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        FAQs, Queries &amp; Support
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('chat');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        AI Physio Chat
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCareHubSubTab('offers');
-                          setTab('hospitals');
-                        }}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Offers &amp; Plans
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <button
-                        type="button"
-                        onClick={() => setTab('companion')}
-                        className="text-[#0F766E] font-medium hover:underline"
-                      >
-                        Companion App
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTab('admin')}
-                        className="inline-flex items-center gap-1 text-[#0F766E] font-medium hover:underline"
-                      >
-                        <ShieldAlert className="w-3.5 h-3.5" />
-                        Safety Desk
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div id="booking-panel-section" className="lg:col-span-6 xl:col-span-5">
-                <BookingPanel
-                  draft={draft}
-                  companions={companions}
-                  onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-                  onSubmit={handleCreateBooking}
-                  onBrowseHospitals={() => setTab('hospitals')}
-                  onOpenSevaVolunteers={() => {
-                    setCareHubSubTab('seva');
-                    setTab('hospitals');
-                  }}
-                  isSubmitting={isSubmitting}
-                  isSignedIn={Boolean(user)}
-                />
-              </div>
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              Authorized Clinical or Administrative Sign-In Required
+            </h2>
+            <p className="text-xs text-[#475569] leading-relaxed">
+              This route is restricted in production mode. Sign in with an approved institutional or admin credential to open governance, dispatch, and NHCX adjudication portals.
+            </p>
+            <div className="flex justify-center gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPersona('patient');
+                  setConsumerTab('home');
+                  setCareDirectoryOpen(false);
+                }}
+                className="min-h-[44px] px-5 rounded-xl bg-[#0F766E] text-white text-xs font-semibold"
+              >
+                Return to Patient Home
+              </button>
             </div>
           </div>
         )}
 
-        {tab === 'hospitals' && (
-          <CareHubView
-            subTab={careHubSubTab}
+        {/* SHELL 1: CONSUMER MOBILE SHELL (Patient + Family Attender) */}
+        {isConsumerShell && !restrictedRoleDenied && (
+          <ConsumerMobileShell
+            persona={persona}
+            activeTab={consumerTab}
+            onChangeTab={setConsumerTab}
+            bookSubView={bookSubView}
+            onChangeBookSubView={setBookSubView}
+            claimsSubView={claimsSubView}
+            onChangeClaimsSubView={setClaimsSubView}
+            careDirectoryOpen={careDirectoryOpen}
+            onOpenCareDirectory={(subTab, opts) => {
+              setCareHubSubTab(subTab);
+              if (opts?.supportSubTab) setSupportSubTab(opts.supportSubTab);
+              if (opts?.decodeSubTab) setDecodeSubTab(opts.decodeSubTab);
+              if (opts?.donorSubTab) setDonorSubTab(opts.donorSubTab);
+              setCareDirectoryOpen(true);
+            }}
+            onCloseCareDirectory={() => setCareDirectoryOpen(false)}
+            careHubSubTab={careHubSubTab}
             supportSubTab={supportSubTab}
             decodeSubTab={decodeSubTab}
-            onChangeSubTab={setCareHubSubTab}
-            onBookHospital={(hospital) => {
-              setDraft((prev) => ({ ...prev, hospitalName: hospital.name }));
-              setTab('book');
-              notify(`Selected ${hospital.name}. Choose your shift and companion.`);
-            }}
-            onRequestFacility={(addonId) => {
-              if (addonId) {
-                setDraft((prev) => ({
-                  ...prev,
-                  addons: prev.addons.includes(addonId) ? prev.addons : [...prev.addons, addonId],
-                }));
-              }
-              setTab('book');
-              notify('Facility support selected. Finish your booking below.');
-            }}
-            onBookDepartmentSupport={(serviceType, addons, hospitalName) => {
-              setDraft((prev) => ({
-                ...prev,
-                serviceType,
-                hospitalName: hospitalName || prev.hospitalName,
-                addons: Array.from(new Set([...prev.addons, ...addons])),
-              }));
-              setTab('book');
-              notify('Department support & recommended add-ons applied.');
-            }}
-            onBookPhysioHome={() => {
-              setDraft((prev) => ({ ...prev, serviceType: 'home_care' }));
-              setTab('book');
-              notify('Home care & physiotherapy support selected.');
-            }}
-            onRequestFreeSeva={(volunteerName) => {
+            donorSubTab={donorSubTab}
+            onChangeCareHubSubTab={setCareHubSubTab}
+            onChangeSupportSubTab={setSupportSubTab}
+            onChangeDecodeSubTab={setDecodeSubTab}
+            onChangeDonorSubTab={setDonorSubTab}
+            profile={profile}
+            userEmail={user?.email}
+            isSignedIn={Boolean(user)}
+            companions={companions}
+            bookings={bookings}
+            activeBooking={activeBooking}
+            messages={currentMessages}
+            draft={draft}
+            onChangeDraft={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+            onCreateBooking={handleCreateBooking}
+            isSubmitting={isSubmitting}
+            onSelectBooking={(b) => setSelectedBookingId(b.id)}
+            onUseCurrentLocation={handleUseCurrentLocation}
+            onAdvanceBookingStatus={handleAdvanceStatus}
+            onPayAndRate={handlePayAndRate}
+            onTriggerSos={handleTriggerSos}
+            onSendMessage={handleSendMessage}
+            onCopyShareLink={handleCopyShareLink}
+            abhaIdentity={abhaIdentity}
+            healthRecords={healthRecords}
+            insuranceKyc={insuranceKyc}
+            onSaveProfile={handleSaveProfile}
+            onSaveAbha={handleSaveAbha}
+            onAddHealthRecord={handleAddHealthRecord}
+            onToggleRecordConsent={handleToggleRecordConsent}
+            onDeleteHealthRecord={handleDeleteHealthRecord}
+            onSaveInsuranceKyc={handleSaveInsuranceKyc}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onOpenSosModal={() => setShowSosModal(true)}
+            recoveryController={recoveryController}
+            activeCasePreview={recoveryController.activeCase}
+            onSyncCaseRemote={syncRecoveryCaseRemote}
+            onSyncClaimRemote={syncRecoveryClaimRemote}
+            onNotify={notify}
+            onSwitchToRole={(portal) => setPersona(portal === 'companion' ? 'companion' : 'super_admin')}
+            onNotifyBookSeva={(volunteerName) => {
               setDraft((prev) => ({
                 ...prev,
                 sevaFreeWaiver: true,
@@ -1904,182 +1853,33 @@ function AppShell() {
                   ? `[100% FREE SEVA VOLUNTEER REQUEST: ${volunteerName}] ${prev.notes.replace(/\[100% FREE SEVA.*?\]\s*/g, '')}`.trim()
                   : prev.notes,
               }));
-              setTab('book');
               notify(
                 volunteerName
                   ? `100% Free Seva Support (₹0) enabled — requested volunteer ${volunteerName}.`
                   : '100% Free Seva Support (₹0) enabled — fee completely waived.',
               );
             }}
-            onOpenRecoveryTracker={() => setTab('recovery')}
-            onNavigateApp={(nextTab) => setTab(nextTab)}
-            onNotify={notify}
+            onApplyHospitalToDraft={(hospital) => {
+              setDraft((prev) => ({ ...prev, hospitalName: hospital.name }));
+              notify(`Selected ${hospital.name}. Choose your shift and companion.`);
+            }}
+            onApplyDeptSupport={(serviceType, addons, hospitalName) => {
+              setDraft((prev) => ({
+                ...prev,
+                serviceType,
+                hospitalName: hospitalName || prev.hospitalName,
+                addons: Array.from(new Set([...prev.addons, ...addons])),
+              }));
+              notify('Department support & recommended add-ons applied.');
+            }}
           />
         )}
 
-        {tab === 'recovery' && (
-          <div className="space-y-4">
-            <WorkflowStepper
-              title="Recovery & Claims Start-to-End Flow"
-              activeStepNumber={2}
-              steps={[
-                { id: 'r1', step: 1, label: 'Onboard / Sync', hint: 'Protocol or UHID' },
-                { id: 'r2', step: 2, label: 'Daily Checklist', hint: 'Meds & care' },
-                { id: 'r3', step: 3, label: 'Symptom Check-In', hint: 'Red-flag triage' },
-                { id: 'r4', step: 4, label: 'Claims & Queries', hint: 'NHCX & receipts' },
-                { id: 'r5', step: 5, label: 'Buy Meds & Follow-Up', hint: 'Generic savings', onClick: () => { setCareHubSubTab('shop'); setTab('hospitals'); } },
-              ]}
-            />
-            <RecoveryHub
-            abhaNumberDefault={abhaIdentity.abhaNumber}
-            patientNameDefault={profile.displayName || user?.displayName || 'Patient'}
-            isSignedIn={Boolean(user)}
-            onOpenHospitalGuide={() => {
-              setCareHubSubTab('guide');
-              setTab('hospitals');
-            }}
-            onSyncCaseRemote={async (c: PatientRecoveryCase) => {
-              if (!user) return;
-              try {
-                await setDoc(doc(db, `users/${user.uid}/recoveryCases`, c.id), {
-                  ownerId: user.uid,
-                  patientName: c.patientName.slice(0, 80),
-                  protocolId: c.protocolId.slice(0, 64),
-                  diagnosisText: c.diagnosisText.slice(0, 160),
-                  hospitalName: c.hospitalName.slice(0, 120),
-                  uhid: c.uhid.slice(0, 40),
-                  abhaNumber: c.abhaNumber.slice(0, 40),
-                  status: c.status,
-                  nextFollowupDate: c.nextFollowupDate.slice(0, 20),
-                  createdAt: serverTimestamp(),
-                  updatedAt: serverTimestamp(),
-                });
-              } catch (err) {
-                console.warn('Recovery case remote sync skipped:', err);
-              }
-            }}
-            onSyncClaimRemote={async (cl: InsuranceClaim) => {
-              if (!user) return;
-              try {
-                const ref = doc(db, `users/${user.uid}/recoveryClaims`, cl.id);
-                const snap = await getDoc(ref);
-                const fields = {
-                  insurerName: cl.insurerName.slice(0, 100),
-                  policyNumber: cl.policyNumber.slice(0, 60),
-                  claimType: cl.claimType,
-                  claimStatus: cl.claimStatus,
-                  claimedAmount: cl.claimedAmount,
-                  approvedAmount: cl.approvedAmount,
-                  deductedAmount: cl.deductedAmount,
-                  updatedAt: serverTimestamp(),
-                };
-                if (snap.exists()) {
-                  await updateDoc(ref, fields);
-                } else {
-                  await setDoc(ref, {
-                    ...fields,
-                    ownerId: user.uid,
-                    caseId: cl.caseId.slice(0, 64),
-                    createdAt: serverTimestamp(),
-                  });
-                }
-              } catch (err) {
-                console.warn('Recovery claim remote sync skipped:', err);
-              }
-            }}
-            onBookTeleconsult={() => {
-              setDraft((prev) => ({ ...prev, serviceType: 'urgent_assist' }));
-              setTab('book');
-              notify('Urgent teleconsult / companion request opened.');
-            }}
-            onFindEr={() => {
-              setTab('hospitals');
-              notify('Browse nearest Chennai emergency-ready hospitals.');
-            }}
-            onNotify={notify}
-          />
-          </div>
-        )}
-
-        {tab === 'records' && (
-          <div className="space-y-4">
-            <WorkflowStepper
-              title="ABHA, Health Records & Insurance KYC Flow"
-              activeStepNumber={1}
-              steps={[
-                { id: 'k1', step: 1, label: 'Link ABHA ID', hint: '14-digit format' },
-                { id: 'k2', step: 2, label: 'Upload Reports', hint: 'Lab / discharge' },
-                { id: 'k3', step: 3, label: 'Save Policy KYC', hint: 'Auto-fill claims' },
-                { id: 'k4', step: 4, label: 'Decode Insurer', hint: 'Room-rent rules', onClick: () => { setCareHubSubTab('insurers'); setTab('hospitals'); } },
-                { id: 'k5', step: 5, label: 'File Pre-Auth', hint: 'Recovery desk', onClick: () => setTab('recovery') },
-              ]}
-            />
-            <AbhaRecordsView
-              abha={abhaIdentity}
-              records={healthRecords}
-              insuranceKyc={insuranceKyc}
-              patientName={profile.displayName || user?.displayName || 'Patient'}
-              isSignedIn={Boolean(user)}
-              onSaveAbha={handleSaveAbha}
-              onAddRecord={handleAddHealthRecord}
-              onToggleRecordConsent={handleToggleRecordConsent}
-              onDeleteRecord={handleDeleteHealthRecord}
-              onSaveInsuranceKyc={handleSaveInsuranceKyc}
-              onNotify={notify}
-            />
-          </div>
-        )}
-
-        {tab === 'track' && (
-          <div className="space-y-4">
-            {!activeBooking ? (
-              <div className="bg-white border border-[#DAE6E6] rounded-2xl p-10 text-center space-y-3">
-                <ClipboardList className="w-9 h-9 text-[#0F766E] mx-auto" />
-                <h2 className="font-display text-lg font-bold text-[#0F2429]">
-                  No active visit to track
-                </h2>
-                <p className="text-sm text-[#4A6066]">
-                  Book a hospital attender or health companion to view live GPS ETA, OTP pins, checklist updates, and chat.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setTab('book')}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#0F766E] text-white text-sm font-semibold"
-                >
-                  Book a Companion
-                </button>
-              </div>
-            ) : (
-              <LiveTrackingView
-                booking={activeBooking}
-                companions={companions}
-                messages={currentMessages}
-                onSendMessage={handleSendMessage}
-                onTriggerSos={handleTriggerSos}
-                onAdvanceStatus={handleAdvanceStatus}
-                onPayAndRate={handlePayAndRate}
-                onCancelBooking={(b) => handleAdvanceStatus(b, 'cancelled')}
-                onNewBookingClick={() => setTab('book')}
-                onCopyShareLink={handleCopyShareLink}
-              />
-            )}
-          </div>
-        )}
-
-        {tab === 'companion' && (
-          <div className="space-y-4">
-            <WorkflowStepper
-              title="Attender Shift Start-to-End Flow"
-              activeStepNumber={companionOnline ? 2 : 1}
-              steps={[
-                { id: 'c1', step: 1, label: 'Go Online', hint: 'Ready for visits' },
-                { id: 'c2', step: 2, label: 'Accept Request', hint: 'Hospital details' },
-                { id: 'c3', step: 3, label: 'Verify Start OTP', hint: 'Confirm arrival' },
-                { id: 'c4', step: 4, label: 'Complete Milestones', hint: 'Queue, labs, TPA' },
-                { id: 'c5', step: 5, label: 'End OTP & Care Log', hint: 'Close visit' },
-              ]}
-            />
-            <CompanionDashboard
+        {/* SHELL 2: COMPANION FIELD SHELL */}
+        {persona === 'companion' && !restrictedRoleDenied && (
+          <Suspense fallback={<SkeletonCard lines={5} />}>
+            <CompanionFieldShell
+              companionProfile={companions[0]}
               online={companionOnline}
               onToggleOnline={() => {
                 setCompanionOnline((prev) => !prev);
@@ -2091,30 +1891,30 @@ function AppShell() {
               onSelectBooking={(b) => setSelectedBookingId(b.id)}
               onAcceptRequest={(b) => handleAdvanceStatus(b, 'assigned')}
               onDeclineRequest={(b) => handleAdvanceStatus(b, 'cancelled')}
+              onTriggerSos={(b) => {
+                void handleTriggerSos(b);
+              }}
               onVerifyStartOtp={handleVerifyStartOtp}
               onVerifyEndOtp={handleVerifyEndOtp}
               onToggleMilestone={handleToggleMilestone}
               onSaveCareLog={handleSaveCareLog}
               onSendMessage={handleSendMessage}
+              onOpenSosModal={() => setShowSosModal(true)}
+              onReturnHome={() => {
+                setPersona('patient');
+                setCareDirectoryOpen(false);
+                setConsumerTab('home');
+              }}
             />
-          </div>
+          </Suspense>
         )}
 
-        {tab === 'admin' && (
-          <div className="space-y-4">
-            <WorkflowStepper
-              title="Admin Safety & Governance Start-to-End Flow"
-              activeStepNumber={1}
-              steps={[
-                { id: 'a1', step: 1, label: 'Review SOS Queue', hint: 'Active alerts' },
-                { id: 'a2', step: 2, label: 'Verify Attender KYC', hint: 'ID & checks' },
-                { id: 'a3', step: 3, label: 'Seed / Assign Pool', hint: 'Chennai coverage' },
-                { id: 'a4', step: 4, label: 'Protocol CMS', hint: 'Draft → Publish', onClick: () => setTab('recovery') },
-                { id: 'a5', step: 5, label: 'DPDP Audit Export', hint: '1-yr retention', onClick: () => setTab('recovery') },
-              ]}
-            />
-            <AdminSafetyDesk
-              isAdmin={isAdmin || !user}
+        {/* SHELL 3: ENTERPRISE DESKTOP SHELL (Hospital, Insurance/TPA, Business Ops, Super Admin) */}
+        {isEnterpriseShell && !restrictedRoleDenied && (
+          <Suspense fallback={<SkeletonCard lines={6} />}>
+            <EnterpriseDesktopShell
+              role={persona as EnterpriseRole}
+              isAdmin={isAdmin || (!user && demoRolesEnabled)}
               isSignedIn={Boolean(user)}
               companions={companions}
               bookings={bookings}
@@ -2123,102 +1923,228 @@ function AppShell() {
               onUpdateSosStatus={handleUpdateSosStatus}
               onSeedCompanions={handleSeedCompanions}
               seeding={seeding}
-            />
-          </div>
-        )}
-
-        {tab === 'profile' && (
-          <div className="space-y-4">
-            <WorkflowStepper
-              title="Profile, Safety & DPDP Setup Flow"
-              activeStepNumber={1}
-              steps={[
-                { id: 'p1', step: 1, label: 'Identity & ABHA', hint: 'Name, lang, ID' },
-                { id: 'p2', step: 2, label: 'Medical Safety', hint: 'Allergies & blood' },
-                { id: 'p3', step: 3, label: 'Emergency & Policy', hint: 'SOS & insurer' },
-                { id: 'p4', step: 4, label: 'DPDP Consents', hint: 'Unticked defaults' },
-                { id: 'p5', step: 5, label: 'Save & Export', hint: 'JSON backup' },
-              ]}
-            />
-            <ProfileView
-              profile={profile}
-              bookings={bookings}
-              userEmail={user?.email}
-              isSignedIn={Boolean(user)}
-              abha={abhaIdentity}
-              insuranceKyc={insuranceKyc}
-              onSaveProfile={handleSaveProfile}
-              onSaveAbha={handleSaveAbha}
-              onSaveInsuranceKyc={handleSaveInsuranceKyc}
-              onOpenBooking={(b) => {
-                setSelectedBookingId(b.id);
-                setTab('track');
-              }}
-              onSignIn={handleSignIn}
-              onSignOut={handleSignOut}
-              onOpenPortal={(portal) => setTab(portal)}
+              protocols={recoveryController.state.protocols}
+              organizations={recoveryController.state.organizations}
+              cases={recoveryController.state.cases}
+              taskLogs={recoveryController.state.taskLogs}
+              symptomLogs={recoveryController.state.symptomLogs}
+              messages={recoveryController.state.messages}
+              claims={recoveryController.state.claims}
+              auditLogs={recoveryController.state.auditLogs}
+              onPublishCase={recoveryController.handleCreateOrPublishCase}
+              onResolveEscalation={recoveryController.handleResolveEscalation}
+              onHospitalReplyMessage={recoveryController.handleSendMessage}
+              onLogPhotoAudit={recoveryController.handleLogPhotoAudit}
+              onSubmitClaim={recoveryController.handleSubmitClaim}
+              onRespondClaimQuery={recoveryController.handleRespondClaimQuery}
+              onRaiseQuery={recoveryController.handleRaiseQuery}
+              onAdjudicateClaim={recoveryController.handleAdjudicateClaim}
+              onSaveProtocol={recoveryController.handleSaveProtocol}
+              onUpdateProtocolStatus={recoveryController.handleUpdateProtocolStatus}
+              onToggleOrgVerified={recoveryController.handleToggleOrgVerified}
+              onUpdateOrgSla={recoveryController.handleUpdateOrgSla}
+              onResetDemoData={recoveryController.handleResetDemoData}
               onNotify={notify}
+              onReturnHome={() => {
+                setPersona('patient');
+                setCareDirectoryOpen(false);
+                setConsumerTab('home');
+              }}
             />
-          </div>
+          </Suspense>
         )}
       </main>
 
-      {/* Enterprise Corporate Footer with Mobile App Links, Camps Newsletter & Mail Admin */}
-      <CorporateFooter
-        onNavigate={(careSubTab, supTab) => {
-          if (supTab) setSupportSubTab(supTab);
-          setCareHubSubTab(careSubTab);
-          setTab('hospitals');
-        }}
-        onNotify={notify}
-      />
-
-      {/* Mobile Bottom Navigation Bar (5 thumb-friendly tabs, compact <= 15% cap with top bar) */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#DAE6E6] pb-safe"
-      >
-        <div className="grid grid-cols-5 h-16 items-center">
-          {([
-            ['book', t('m_book'), Home],
-            ['hospitals', t('m_hospitals'), Building2],
-            ['recovery', t('m_recovery'), HeartPulse],
-            ['records', t('m_abha'), FileScan],
-            ['profile', t('m_profile'), UserCircle],
-          ] as const).map(([key, label, Icon]) => {
-            const active = tab === key;
-            return (
+      {/* SOS & Urgent Care Quick Modal (accessible from Consumer & Companion shells) */}
+      {showSosModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Emergency SOS and Urgent Care Help"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowSosModal(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/55 p-4 flex items-center justify-center"
+        >
+          <div className="bg-white border border-[#CBD5E1] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#DC2626]">
+                  24×7 Emergency &amp; Help
+                </div>
+                <h2 className="font-display text-lg font-bold text-[#0F172A]">
+                  Immediate SOS &amp; Care Support
+                </h2>
+              </div>
               <button
-                key={key}
                 type="button"
-                onClick={() => setTab(key)}
-                className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
-                  active ? 'text-[#0F766E]' : 'text-[#4A6066]'
-                }`}
+                onClick={() => setShowSosModal(false)}
+                aria-label="Close SOS dialog"
+                className="min-h-[44px] min-w-[44px] rounded-xl hover:bg-[#F1F5F9] flex items-center justify-center"
               >
-                <Icon className="w-5 h-5" />
-                <span>{label}</span>
+                <X className="w-5 h-5" />
               </button>
-            );
-          })}
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <a
+                href="tel:108"
+                className="w-full min-h-[48px] px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold flex items-center justify-between"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Phone className="w-4 h-4" />
+                  Call 108 / 112 Medical Emergency
+                </span>
+                <span>Ambulance Dispatch</span>
+              </a>
+
+              {activeBooking && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleTriggerSos(activeBooking);
+                    setShowSosModal(false);
+                  }}
+                  className="w-full min-h-[46px] px-4 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#991B1B] font-bold flex items-center justify-between"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4" />
+                    Dispatch Live GPS SOS Alert
+                  </span>
+                  <span>{activeBooking.id}</span>
+                </button>
+              )}
+
+              <a
+                href="/manitha-neeyam-user-guide.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[44px] px-4 rounded-xl border border-[#CBD5E1] hover:border-[#0F766E] text-[#0F172A] font-semibold flex items-center justify-between"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#0F766E]" />
+                  Open User Guide &amp; Step-by-Step PDF
+                </span>
+                <span className="text-[#0F766E]">PDF</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSosModal(false);
+                  navigateFromLegacyTab('hospitals', { careSubTab: 'support', supportSubTab: 'faqs' });
+                }}
+                className="w-full min-h-[44px] px-4 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-[#0F172A] font-semibold text-left"
+              >
+                View FAQs, Care Flowcharts &amp; Support Desk
+              </button>
+            </div>
+          </div>
         </div>
-      </nav>
+      )}
+
+      {/* Corporate Footer (shown cleanly on Consumer Shell) */}
+      {isConsumerShell && (
+        <CorporateFooter
+          onNavigate={(careSubTab, supTab) => {
+            navigateFromLegacyTab('hospitals', {
+              careSubTab,
+              supportSubTab: supTab,
+            });
+          }}
+          onNotify={notify}
+        />
+      )}
 
       {/* Desktop Floating Quick Access Dock */}
-      <FloatingQuickDock
-        onNavigate={(careSubTab, supTab) => {
-          if (supTab) setSupportSubTab(supTab);
-          setCareHubSubTab(careSubTab);
-          setTab('hospitals');
-        }}
-      />
+      {isConsumerShell && (
+        <FloatingQuickDock
+          onNavigate={(careSubTab, supTab) => {
+            navigateFromLegacyTab('hospitals', {
+              careSubTab,
+              supportSubTab: supTab,
+            });
+          }}
+          onOpenQrScanner={() => setShowGlobalQrScanner(true)}
+        />
+      )}
 
-      {/* Always-On Floating Trilingual Seva Buddy Bot */}
-      <SevaBuddyBot
-        onNavigate={(nextTab, careSubTab) => {
-          if (careSubTab) setCareHubSubTab(careSubTab);
-          setTab(nextTab);
+      {/* Always-On Floating Trilingual Seva Buddy Bot (Consumer & Companion) */}
+      {(isConsumerShell || persona === 'companion') && (
+        <SevaBuddyBot
+          onNavigate={(nextTab, careSubTab) => {
+            navigateFromLegacyTab(nextTab, { careSubTab });
+          }}
+        />
+      )}
+
+      <QrScannerModal
+        open={showGlobalQrScanner}
+        onClose={() => setShowGlobalQrScanner(false)}
+        title="Manitha Neeyam QR Pass Scanner & Verifier"
+        subtitle="Verify Visit Handshake QR, ABHA ER Cards, Donor Pledges, or Care Membership Passes"
+        actionLabel="Open Verified Record in App"
+        samplePayloads={[
+          ...(activeBooking
+            ? [
+                {
+                  label: `Sample Visit QR (${activeBooking.id})`,
+                  payload: {
+                    kind: 'visit' as const,
+                    bookingId: activeBooking.id,
+                    shareCode: activeBooking.shareCode,
+                    hospitalName: activeBooking.hospitalName,
+                    companionName: activeBooking.companionName,
+                    patientName: activeBooking.patientName,
+                    otpHint: 'OTP Verified',
+                    startOtp: activeBooking.startOtp,
+                  },
+                },
+              ]
+            : []),
+          {
+            label: 'Sample ABHA ER QR',
+            payload: {
+              kind: 'abha_er',
+              patientName: profile.displayName || 'Patient',
+              bloodGroup: profile.bloodGroup || 'O+',
+              abhaNumber: abhaIdentity.abhaNumber || '91-4821-7745-0192',
+              allergies: profile.allergies || 'No known allergies',
+              emergencyPhone: profile.emergencyContactPhone || '+91 98400 78910',
+              preferredHospital: profile.preferredHospital || HOSPITALS[0].name,
+            },
+          },
+        ]}
+        onResolved={(parsed) => {
+          if (parsed.kind === 'visit' || parsed.kind === 'booking_code') {
+            const match = bookings.find(
+              (b) =>
+                (parsed.visitBookingId && b.id === parsed.visitBookingId) ||
+                (parsed.visitShareCode && b.shareCode === parsed.visitShareCode),
+            );
+            if (match) {
+              setSelectedBookingId(match.id);
+            }
+            setPersona('patient');
+            setCareDirectoryOpen(false);
+            setConsumerTab('book_help');
+            setBookSubView('track');
+            notify(`Opened verified Visit Tracking (${match?.id || parsed.visitBookingId || parsed.visitShareCode}).`);
+          } else if (parsed.kind === 'abha_er') {
+            setPersona('patient');
+            setCareDirectoryOpen(false);
+            setConsumerTab('claims');
+            setClaimsSubView('abha');
+            notify(`Verified Emergency / ABHA QR (${parsed.abhaNumber || 'Record'}).`);
+          } else if (parsed.kind === 'donor') {
+            navigateFromLegacyTab('hospitals', { careSubTab: 'donors', donorSubTab: 'online_onboarding' });
+            notify(`Verified Donor / Companion ID QR (${parsed.donorId || 'Pass'}).`);
+          } else if (parsed.kind === 'pass') {
+            navigateFromLegacyTab('hospitals', { careSubTab: 'offers' });
+            notify(`Verified Care Pass Membership QR (${parsed.memberId || 'Active'}).`);
+          }
         }}
+        onNotify={notify}
       />
     </div>
   );

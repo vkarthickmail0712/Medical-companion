@@ -7,6 +7,8 @@ import {
   MessageSquare,
   Power,
   Send,
+  ShieldAlert,
+  ShieldCheck,
   Stethoscope,
 } from 'lucide-react';
 import { MILESTONES, formatINR, formatStatusLabel, getServiceById } from '../data/catalog';
@@ -14,6 +16,7 @@ import type { BookingRecord, ChatMessage } from '../types';
 
 interface CompanionDashboardProps {
   online: boolean;
+  kycVerified?: boolean;
   onToggleOnline: () => void;
   bookings: BookingRecord[];
   activeBooking: BookingRecord | null;
@@ -21,6 +24,7 @@ interface CompanionDashboardProps {
   onSelectBooking: (booking: BookingRecord) => void;
   onAcceptRequest: (booking: BookingRecord) => void;
   onDeclineRequest: (booking: BookingRecord) => void;
+  onTriggerSos?: (booking: BookingRecord) => void;
   onVerifyStartOtp: (booking: BookingRecord, otp: string) => boolean;
   onVerifyEndOtp: (booking: BookingRecord, otp: string) => boolean;
   onToggleMilestone: (booking: BookingRecord, milestoneId: string) => void;
@@ -40,6 +44,7 @@ interface CompanionDashboardProps {
 
 export function CompanionDashboard({
   online,
+  kycVerified = true,
   onToggleOnline,
   bookings,
   activeBooking,
@@ -47,6 +52,7 @@ export function CompanionDashboard({
   onSelectBooking,
   onAcceptRequest,
   onDeclineRequest,
+  onTriggerSos,
   onVerifyStartOtp,
   onVerifyEndOtp,
   onToggleMilestone,
@@ -166,6 +172,21 @@ export function CompanionDashboard({
         </div>
       </div>
 
+      {!kycVerified && (
+        <div
+          role="alert"
+          className="rounded-2xl bg-[#FEF2F2] border border-red-300 p-4 flex items-start gap-3 text-xs text-[#991B1B]"
+        >
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#DC2626]" />
+          <div>
+            <div className="font-bold text-[#991B1B]">KYC Verification Required Before Accepting Shifts</div>
+            <p className="mt-0.5">
+              Your companion Aadhaar/police verification status is currently pending review on the Safety &amp; Admin Governance Desk. Once verified, &quot;Accept Shift&quot; unlocks automatically.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Incoming Requests */}
       {incomingRequests.length > 0 && (
         <div className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-3">
@@ -194,15 +215,17 @@ export function CompanionDashboard({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
+                  disabled={!kycVerified}
                   onClick={() => onAcceptRequest(req)}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-sm font-semibold"
+                  title={!kycVerified ? 'Complete KYC verification on Admin Desk first' : 'Accept this shift'}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-semibold"
                 >
-                  Accept Shift
+                  {kycVerified ? 'Accept Shift' : 'KYC Required'}
                 </button>
                 <button
                   type="button"
                   onClick={() => onDeclineRequest(req)}
-                  className="min-h-[42px] px-4 rounded-xl border border-[#DAE6E6] bg-white hover:bg-red-50 hover:text-red-700 text-sm font-medium text-[#4A6066]"
+                  className="min-h-[44px] px-4 rounded-xl border border-[#DAE6E6] bg-white hover:bg-red-50 hover:text-red-700 text-sm font-medium text-[#4A6066]"
                 >
                   Decline
                 </button>
@@ -236,22 +259,42 @@ export function CompanionDashboard({
                   </h3>
                   <p className="text-xs text-[#4A6066]">{selected.hospitalName}</p>
                 </div>
-                {activeShifts.length > 1 && (
-                  <select
-                    value={selected.id}
-                    onChange={(e) => {
-                      const next = bookings.find((b) => b.id === e.target.value);
-                      if (next) handleLoadSelected(next);
-                    }}
-                    className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-medium text-[#0F2429]"
-                  >
-                    {activeShifts.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.id} · {b.patientName}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {onTriggerSos && (
+                    <button
+                      type="button"
+                      onClick={() => onTriggerSos(selected)}
+                      className="min-h-[44px] px-3.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <ShieldAlert className="w-4 h-4" />
+                      Companion SOS
+                    </button>
+                  )}
+                  {activeShifts.length > 1 && (
+                    <select
+                      aria-label="Switch active shift"
+                      value={selected.id}
+                      onChange={(e) => {
+                        const next = bookings.find((b) => b.id === e.target.value);
+                        if (next) handleLoadSelected(next);
+                      }}
+                      className="min-h-[44px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-medium text-[#0F2429]"
+                    >
+                      {activeShifts.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.id} · {b.patientName}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#F0FDFA] border border-teal-200 px-3 py-2.5 text-xs text-[#0F2429] flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                <span>
+                  <strong>Non-Clinical Companion Scope:</strong> Assist with OPD queues, wheelchair navigation, form reading, translation (TA/EN/HI), &amp; pharmacy/lab receipts. Do NOT administer injections, alter doses, or diagnose — dial 108 in emergencies.
+                </span>
               </div>
 
               {/* OTP Check-in / Check-out */}
@@ -489,6 +532,67 @@ export function CompanionDashboard({
           </div>
         </div>
       )}
+
+      {/* Itemized Per-Visit Payout & UTR Ledger */}
+      <section className="bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-bold text-[#0F2429]">
+              Itemized Per-Visit Payout &amp; UTR Settlement Ledger
+            </h3>
+            <p className="text-xs text-[#4A6066]">
+              82% companion share on completed shifts settled via NEFT/IMPS UTR (18% platform safety &amp; ops fee).
+            </p>
+          </div>
+          <span className="text-xs font-bold text-[#0F766E] tabular-nums">
+            Total Earned: {formatINR(completedEarnings)}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="bg-[#F6FAFA] border-b border-[#DAE6E6] text-left text-[#4A6066]">
+                <th className="py-2.5 px-3 font-semibold">Visit ID</th>
+                <th className="py-2.5 px-3 font-semibold">Hospital &amp; Date</th>
+                <th className="py-2.5 px-3 font-semibold text-right">Gross Fare</th>
+                <th className="py-2.5 px-3 font-semibold text-right">82% Net Payout</th>
+                <th className="py-2.5 px-3 font-semibold">Bank UTR / Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EEF4F4]">
+              {bookings.filter((b) => b.status === 'completed').length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-5 px-3 text-center text-[#4A6066]">
+                    Complete a shift (verify End OTP) to generate an itemized payout &amp; UTR settlement entry.
+                  </td>
+                </tr>
+              ) : (
+                bookings
+                  .filter((b) => b.status === 'completed')
+                  .map((b) => {
+                    const net = Math.round(b.totalFare * 0.82);
+                    return (
+                      <tr key={b.id}>
+                        <td className="py-2.5 px-3 font-semibold text-[#0F2429] tabular-nums">{b.id}</td>
+                        <td className="py-2.5 px-3 text-[#4A6066]">
+                          <div className="font-medium text-[#0F2429]">{b.hospitalName}</div>
+                          <div className="tabular-nums">{b.scheduledDate} · {b.scheduledSlot}</div>
+                        </td>
+                        <td className="py-2.5 px-3 text-right tabular-nums">{formatINR(b.totalFare)}</td>
+                        <td className="py-2.5 px-3 text-right font-bold text-[#0F766E] tabular-nums">
+                          {formatINR(net)}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-[11px] text-[#0F766E]">
+                          UTRMN{b.id.replace(/[^0-9A-Z]/gi, '').slice(-6)} · Paid
+                        </td>
+                      </tr>
+                    );
+                  })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,9 +1,13 @@
 import type {
+  BookingRecord,
   ClinicalProtocol,
   ConsentAuditLog,
+  EnterpriseModuleId,
+  EnterpriseRole,
   InsuranceClaim,
   OutOfPocketExpense,
   PatientRecoveryCase,
+  PlatformPersona,
   RedFlagRule,
   SymptomLog,
 } from '../types';
@@ -277,18 +281,19 @@ export function buildFhirClaimPacket(claim: InsuranceClaim, patientCase?: Patien
   };
 }
 
+export function escapeCsvCell(val: string | number): string {
+  let str = String(val ?? '').replace(/\0/g, '');
+  if (/^[\s\t\r]*[=+\-@]|^[\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
 export function triggerCsvDownload(filename: string, headers: string[], rows: Array<Array<string | number>>) {
-  const escapeCell = (val: string | number) => {
-    let str = String(val ?? '');
-    if (/^[=+\-@\t\r]/.test(str)) {
-      str = `'${str}`;
-    }
-    if (/[",\n]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
-  const csv = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))].join('\n');
+  const csv = [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.map(escapeCsvCell).join(','))].join('\n');
   const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -334,7 +339,221 @@ export function formatINRSimple(amount: number): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}`;
 }
 
+export function toPaise(amountInr: number): number {
+  if (!Number.isFinite(amountInr)) return 0;
+  return Math.round(amountInr * 100);
+}
+
+export function fromPaise(paise: number): number {
+  if (!Number.isFinite(paise)) return 0;
+  return Math.round(paise) / 100;
+}
+
+export function formatINRPaise(amountInr: number): string {
+  const rounded = fromPaise(toPaise(amountInr));
+  const hasDecimals = Math.abs(rounded - Math.round(rounded)) > 0.001;
+  return `₹${rounded.toLocaleString('en-IN', {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+export function computeClaimTotalsPaise(
+  items: Array<{ billedAmount: number; approvedAmount: number }>,
+): { claimedAmount: number; approvedAmount: number; deductedAmount: number } {
+  let claimedP = 0;
+  let approvedP = 0;
+  for (const it of items) {
+    const b = Math.max(0, toPaise(Number(it.billedAmount) || 0));
+    const a = Math.max(0, Math.min(b, toPaise(Number(it.approvedAmount) || 0)));
+    claimedP += b;
+    approvedP += a;
+  }
+  const deductedP = Math.max(0, claimedP - approvedP);
+  return {
+    claimedAmount: fromPaise(claimedP),
+    approvedAmount: fromPaise(approvedP),
+    deductedAmount: fromPaise(deductedP),
+  };
+}
+
+export function formatDateIST(timestampMs: number): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date(timestampMs));
+    const y = parts.find((p) => p.type === 'year')?.value || '2026';
+    const m = parts.find((p) => p.type === 'month')?.value || '01';
+    const d = parts.find((p) => p.type === 'day')?.value || '01';
+    return `${y}-${m}-${d}`;
+  } catch {
+    const istMs = timestampMs + 330 * 60 * 1000;
+    return new Date(istMs).toISOString().slice(0, 10);
+  }
+}
+
+export function formatTimeIST(timestampMs: number): string {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date(timestampMs));
+  } catch {
+    return new Date(timestampMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+}
+
+export function formatDateTimeIST(timestampMs: number): string {
+  return `${formatDateIST(timestampMs)} ${formatTimeIST(timestampMs)} IST`;
+}
+
+export function sanitizeExternalUrl(rawUrl: string | undefined | null): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '#';
+  const cleaned = rawUrl.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (!cleaned || cleaned.startsWith('//')) return '#';
+  if (cleaned.startsWith('/') && !cleaned.startsWith('//')) {
+    return cleaned;
+  }
+  if (!/^https?:\/\//i.test(cleaned)) {
+    return '#';
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+    return '#';
+  } catch {
+    return '#';
+  }
+}
+
+export async function stripImageExifAndValidate(
+  file: File,
+  maxBytes = 10 * 1024 * 1024,
+): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
+  const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  if (!allowed.has(file.type)) {
+    return { ok: false, error: 'Upload a JPG, PNG, or WebP image file only.' };
+  }
+  if (file.size <= 0 || file.size > maxBytes) {
+    return { ok: false, error: `Keep upload size under ${Math.round(maxBytes / (1024 * 1024))} MB.` };
+  }
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('read_failed'));
+    reader.readAsDataURL(file);
+  }).catch(() => '');
+
+  if (!rawDataUrl) return { ok: false, error: 'Could not read image file.' };
+  if (typeof document === 'undefined') return { ok: true, dataUrl: rawDataUrl };
+
+  // Re-encode via HTMLCanvasElement so embedded EXIF GPS / camera tags are stripped cleanly
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve({ ok: true, dataUrl: rawDataUrl });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const stripped = canvas.toDataURL('image/jpeg', 0.86);
+        resolve({ ok: true, dataUrl: stripped });
+      } catch {
+        resolve({ ok: true, dataUrl: rawDataUrl });
+      }
+    };
+    img.onerror = () => resolve({ ok: false, error: 'Invalid or corrupted image file.' });
+    img.src = rawDataUrl;
+  });
+}
+
 export function dispatchNotificationLog(channel: 'push' | 'sms' | 'whatsapp', title: string, body: string) {
   // Adapter hook ready for real FCM / SMS / WhatsApp Business API env credentials in production
   console.info(`[Manitha Neeyam Notify · ${channel.toUpperCase()}] ${title} — ${body}`);
 }
+
+export function computePayCounterNow(
+  claimedAmountInr: number,
+  approvedAmountInr: number,
+  depositPaidInr = 0,
+): number {
+  const claimedP = Math.max(0, toPaise(Number(claimedAmountInr) || 0));
+  const approvedP = Math.max(0, Math.min(claimedP, toPaise(Number(approvedAmountInr) || 0)));
+  const depositP = Math.max(0, toPaise(Number(depositPaidInr) || 0));
+  return fromPaise(Math.max(0, claimedP - approvedP - depositP));
+}
+
+export function detectDuplicateExpense(
+  existing: OutOfPocketExpense[],
+  candidate: { caseId: string; expenseDate: string; vendorName: string; amount: number; excludeId?: string },
+): OutOfPocketExpense | undefined {
+  const cleanVendor = candidate.vendorName.trim().toLowerCase();
+  const targetPaise = toPaise(candidate.amount);
+  return existing.find(
+    (e) =>
+      e.id !== candidate.excludeId &&
+      e.caseId === candidate.caseId &&
+      e.expenseDate === candidate.expenseDate &&
+      e.vendorName.trim().toLowerCase() === cleanVendor &&
+      toPaise(e.amount) === targetPaise,
+  );
+}
+
+export const ROLE_PERMITTED_MODULES: Record<EnterpriseRole, EnterpriseModuleId[]> = {
+  hospital_submitter: ['triage_discharges', 'claims_nhcx'],
+  insurance_tpa: ['claims_nhcx'],
+  business_owner: ['dispatch_ops', 'analytics_audit'],
+  super_admin: ['triage_discharges', 'dispatch_ops', 'claims_nhcx', 'protocol_cms', 'analytics_audit'],
+};
+
+export function canPersonaAccessModule(persona: PlatformPersona, moduleId: EnterpriseModuleId): boolean {
+  if (persona === 'patient' || persona === 'attender' || persona === 'companion') {
+    return false;
+  }
+  return ROLE_PERMITTED_MODULES[persona].includes(moduleId);
+}
+
+export function computeUnitEconomics(
+  bookings: BookingRecord[],
+  claims: InsuranceClaim[],
+  cases: PatientRecoveryCase[],
+) {
+  const totalBookings = bookings.length;
+  const filled = bookings.filter((b) => b.status !== 'cancelled').length;
+  const fillRatePct = totalBookings > 0 ? Math.round((filled / totalBookings) * 100) : 100;
+  const paidBookings = bookings.filter((b) => b.totalFare > 0 && b.status !== 'cancelled');
+  const sevaBookings = bookings.filter((b) => b.totalFare === 0 && b.status !== 'cancelled');
+  const gmvPaise = paidBookings.reduce((acc, b) => acc + toPaise(b.totalFare), 0);
+  const companionPayoutPaise = Math.round(gmvPaise * 0.82);
+  const platformGrossMarginPaise = gmvPaise - companionPayoutPaise;
+  const escalatedCount = cases.filter((c) => c.status === 'escalated').length;
+  const openQueryCount = claims.reduce((acc, c) => acc + c.queries.filter((q) => q.status === 'open').length, 0);
+  return {
+    totalBookings,
+    fillRatePct,
+    sevaFreeCount: sevaBookings.length,
+    gmvInr: fromPaise(gmvPaise),
+    companionPayoutInr: fromPaise(companionPayoutPaise),
+    platformMarginInr: fromPaise(platformGrossMarginPaise),
+    marginPct: paidBookings.length > 0 ? 18 : 0,
+    escalatedCount,
+    openQueryCount,
+  };
+}
+

@@ -6,11 +6,13 @@ import {
   Pencil,
   PlayCircle,
   Plus,
+  QrCode,
   RotateCcw,
   ShieldCheck,
   Trash2,
   Users,
 } from 'lucide-react';
+import { QrPassModal } from '../shared/QrPassModal';
 import { MEMBERSHIP_PLANS, type MembershipPlan } from '../../data/careEcosystem';
 import { formatINRSimple } from '../../lib/recoveryEngine';
 
@@ -98,6 +100,7 @@ export function MembershipCardsView({
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(profile.memberName);
   const [newFamilyMember, setNewFamilyMember] = useState('');
+  const [showPassQr, setShowPassQr] = useState(false);
 
   useEffect(() => {
     try {
@@ -224,7 +227,7 @@ export function MembershipCardsView({
                   }}
                   maxLength={48}
                   aria-label="Primary member name"
-                  className="min-h-[40px] px-3 rounded-xl bg-white/10 border border-white/25 text-white text-sm font-semibold placeholder:text-white/50 focus:outline-none focus:border-teal-300"
+                  className="min-h-[40px] px-3 rounded-xl bg-white/10 border border-white/25 text-white text-sm font-semibold placeholder:text-slate-300 focus:outline-none focus:border-teal-300"
                 />
                 <button
                   type="button"
@@ -246,7 +249,7 @@ export function MembershipCardsView({
                     setEditingName(true);
                   }}
                   aria-label="Edit member name"
-                  className="min-h-[36px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-teal-200 hover:bg-white/10"
+                  className="min-h-[40px] min-w-[40px] rounded-xl inline-flex items-center justify-center text-teal-200 hover:bg-white/10"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -263,6 +266,14 @@ export function MembershipCardsView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowPassQr(true)}
+              className="min-h-[42px] px-3.5 rounded-xl bg-teal-400/20 hover:bg-teal-400/30 border border-teal-300/40 text-teal-100 text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <QrCode className="w-4 h-4 text-teal-200" />
+              Show Pass QR
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -322,7 +333,7 @@ export function MembershipCardsView({
                     hoursUsed: maxHours !== null ? Math.min(maxHours, prev.hoursUsed + 1) : prev.hoursUsed + 1,
                   }))
                 }
-                className="min-h-[36px] px-3 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-white inline-flex items-center gap-1"
+                className="min-h-[40px] px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Log 1 Hour Used
@@ -330,12 +341,12 @@ export function MembershipCardsView({
               <button
                 type="button"
                 onClick={() => setProfile((prev) => ({ ...prev, hoursUsed: 0 }))}
-                className="min-h-[36px] px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-medium text-teal-200 inline-flex items-center gap-1"
+                className="min-h-[40px] px-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-teal-200 inline-flex items-center gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset Cycle
               </button>
-              <span className="text-[11px] text-white/65 ml-auto">
+              <span className="text-[11px] text-slate-300 ml-auto">
                 Physio: {activePlan.physioSessions}
               </span>
             </div>
@@ -348,11 +359,12 @@ export function MembershipCardsView({
                 <Users className="w-3.5 h-3.5" />
                 Covered Family Members ({profile.familyMembers.length}/6)
               </span>
-              <span className="text-[11px] text-white/60">Saved locally</span>
+              <span className="text-[11px] text-slate-300">Saved locally</span>
             </div>
             <div className="flex items-center gap-2">
               <input
                 type="text"
+                aria-label="Add dependent parent or spouse name"
                 value={newFamilyMember}
                 onChange={(e) => setNewFamilyMember(e.target.value)}
                 onKeyDown={(e) => {
@@ -360,31 +372,31 @@ export function MembershipCardsView({
                 }}
                 placeholder="Add parent or spouse name..."
                 maxLength={40}
-                className="flex-1 min-w-0 min-h-[38px] px-3 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-white/50 focus:outline-none focus:border-teal-300"
+                className="flex-1 min-w-0 min-h-[40px] px-3 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-slate-300 focus:outline-none focus:border-teal-300"
               />
               <button
                 type="button"
                 onClick={handleAddFamilyMember}
                 disabled={profile.familyMembers.length >= 6}
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-40 text-white text-xs font-semibold shrink-0"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] disabled:opacity-40 text-white text-xs font-semibold shrink-0"
               >
                 Add
               </button>
             </div>
             {profile.familyMembers.length === 0 ? (
-              <p className="text-[11px] text-white/60">
+              <p className="text-[11px] text-slate-300">
                 Add up to 6 dependents so attenders know who is covered under this pass.
               </p>
             ) : (
               <ul className="divide-y divide-white/10 rounded-xl bg-white/5 px-3">
                 {profile.familyMembers.map((member, idx) => (
-                  <li key={`${member}-${idx}`} className="flex items-center justify-between py-1.5 text-xs">
-                    <span className="text-white/95 truncate">{member}</span>
+                  <li key={`${member}-${idx}`} className="flex items-center justify-between py-1 text-xs">
+                    <span className="text-white truncate">{member}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveFamilyMember(idx)}
                       aria-label={`Remove ${member}`}
-                      className="min-h-[32px] min-w-[32px] rounded-lg inline-flex items-center justify-center text-white/60 hover:text-rose-300 hover:bg-white/10"
+                      className="min-h-[40px] min-w-[40px] rounded-xl inline-flex items-center justify-center text-slate-300 hover:text-rose-300 hover:bg-white/10"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -524,6 +536,24 @@ export function MembershipCardsView({
           </table>
         </div>
       </div>
+
+      <QrPassModal
+        open={showPassQr}
+        onClose={() => setShowPassQr(false)}
+        title={`Digital Care Pass · ${profile.memberName}`}
+        subtitle={`${activePlan.name} · Covered family benefits & hours pass`}
+        badgeText="Member Care Pass QR"
+        filenameSlug={`manitha-care-pass-${profile.memberId}`}
+        payload={{
+          kind: 'pass',
+          memberId: profile.memberId,
+          memberName: profile.memberName,
+          planName: activePlan.name,
+          status: profile.status,
+          familyCount: profile.familyMembers.length,
+          renewalDate,
+        }}
+      />
     </div>
   );
 }

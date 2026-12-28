@@ -8,10 +8,12 @@ import {
   IdCard,
   Loader2,
   Plus,
+  QrCode,
   ShieldCheck,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { QrPassModal } from './shared/QrPassModal';
 import type {
   AbhaIdentity,
   HealthRecord,
@@ -90,6 +92,7 @@ export function AbhaRecordsView({
   const [section, setSection] = useState<'records' | 'abha' | 'kyc'>('records');
   const [abhaDraft, setAbhaDraft] = useState<AbhaIdentity>(abha);
   const [abhaError, setAbhaError] = useState('');
+  const [showAbhaQr, setShowAbhaQr] = useState(false);
   const [kycDraft, setKycDraft] = useState<InsuranceKycRecord>(insuranceKyc);
   const [typeFilter, setTypeFilter] = useState<'all' | HealthReportType>('all');
 
@@ -585,7 +588,7 @@ export function AbhaRecordsView({
                 <button
                   type="button"
                   onClick={() => setTypeFilter('all')}
-                  className={`min-h-[34px] px-3 rounded-lg text-xs font-medium whitespace-nowrap ${
+                  className={`min-h-[40px] px-3.5 rounded-lg text-xs font-medium whitespace-nowrap ${
                     typeFilter === 'all' ? 'bg-white text-[#0F2429] shadow-sm' : 'text-[#4A6066]'
                   }`}
                 >
@@ -596,7 +599,7 @@ export function AbhaRecordsView({
                     key={k}
                     type="button"
                     onClick={() => setTypeFilter(k as HealthReportType)}
-                    className={`min-h-[34px] px-3 rounded-lg text-xs font-medium whitespace-nowrap ${
+                    className={`min-h-[40px] px-3.5 rounded-lg text-xs font-medium whitespace-nowrap ${
                       typeFilter === k ? 'bg-white text-[#0F2429] shadow-sm' : 'text-[#4A6066]'
                     }`}
                   >
@@ -844,6 +847,14 @@ export function AbhaRecordsView({
             </button>
             <button
               type="button"
+              onClick={() => setShowAbhaQr(true)}
+              className="min-h-[44px] px-4 rounded-xl border border-[#0F766E] bg-[#E6F4F3] text-sm font-semibold text-[#0F766E] hover:bg-teal-100 inline-flex items-center gap-1.5"
+            >
+              <QrCode className="w-4 h-4" />
+              Show ABHA QR Card
+            </button>
+            <button
+              type="button"
               onClick={handleExportFhirJson}
               className="min-h-[44px] px-4 rounded-xl border border-[#DAE6E6] text-sm font-medium text-[#0F2429] hover:bg-[#F6FAFA] inline-flex items-center gap-1.5"
             >
@@ -1084,6 +1095,25 @@ export function AbhaRecordsView({
           </div>
         </div>
       )}
+
+      <QrPassModal
+        open={showAbhaQr}
+        onClose={() => setShowAbhaQr(false)}
+        title={`ABHA Health ID QR · ${patientName}`}
+        subtitle="Scan at OPD counters, lab reception, or TPA insurance desks"
+        badgeText="ABDM & Insurance Reference QR"
+        filenameSlug={`manitha-abha-${abhaDraft.abhaNumber || 'health-id'}`}
+        payload={{
+          kind: 'abha_er',
+          patientName,
+          bloodGroup: `CMCHIS: ${abhaDraft.cmchisCardId || '—'}`,
+          abhaNumber: abhaDraft.abhaNumber || 'Not linked',
+          allergies: `Share Consent: ${abhaDraft.consentToShare ? 'Enabled' : 'Private'}`,
+          emergencyPhone: '108 / 112',
+          preferredHospital: kycDraft.insurerName || 'Hospital Insurance Desk',
+        }}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

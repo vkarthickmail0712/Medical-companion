@@ -224,7 +224,7 @@ export function LanguageSwitcher({ compact = false, onDark = false }: LanguageSw
             aria-pressed={active}
             title={opt.fullName}
             className={`${
-              compact ? 'min-h-[30px] px-2 text-[11px]' : 'min-h-[34px] px-2.5 text-[11px]'
+              compact ? 'min-h-[36px] px-1.5 sm:px-2 text-[10px] sm:text-[11px]' : 'min-h-[40px] px-2.5 text-[11px]'
             } rounded-lg font-semibold whitespace-nowrap transition-colors ${
               active
                 ? onDark

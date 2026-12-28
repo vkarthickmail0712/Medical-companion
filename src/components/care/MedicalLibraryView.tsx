@@ -34,6 +34,7 @@ import { WorkflowStepper } from '../shared/WorkflowStepper';
 import { BodyTestsDecoderView } from './BodyTestsDecoderView';
 import { ClinicalInferenceView } from './ClinicalInferenceView';
 import { MedicalDevicesPhysicsView } from './MedicalDevicesPhysicsView';
+import { sanitizeExternalUrl } from '../../lib/recoveryEngine';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 const BOOKMARKS_KEY = 'manithaneeyam_student_library_bookmarks_v1';
@@ -494,7 +495,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
 
                   <div className="pt-2.5 border-t border-[#EEF4F4] flex flex-wrap items-center gap-2">
                     <a
-                      href={book.onlineRefUrl}
+                      href={sanitizeExternalUrl(book.onlineRefUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="min-h-[36px] px-3 rounded-lg bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold inline-flex items-center gap-1.5"
@@ -504,7 +505,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
                       <ExternalLink className="w-3 h-3" />
                     </a>
                     <a
-                      href={book.youtubeUrl}
+                      href={sanitizeExternalUrl(book.youtubeUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="min-h-[36px] px-3 rounded-lg bg-[#FEF2F2] hover:bg-red-100 text-[#B91C1C] text-[11px] font-semibold inline-flex items-center gap-1.5"
@@ -562,7 +563,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
                 </div>
                 <div className="pt-2 border-t border-[#EEF4F4] flex justify-end">
                   <a
-                    href={portal.url}
+                    href={sanitizeExternalUrl(portal.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[38px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5"
@@ -617,7 +618,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
                   </div>
                 </div>
                 <a
-                  href={ch.url}
+                  href={sanitizeExternalUrl(ch.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[38px] w-full rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
@@ -709,7 +710,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
 
                     <div className="pt-2.5 border-t border-[#EEF4F4] flex flex-wrap items-center gap-2">
                       <a
-                        href={thesis.repositoryUrl}
+                        href={sanitizeExternalUrl(thesis.repositoryUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="min-h-[38px] px-3.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-[11px] font-semibold inline-flex items-center gap-1.5"
@@ -719,7 +720,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
                         <ExternalLink className="w-3 h-3" />
                       </a>
                       <a
-                        href={thesis.supportingRefUrl}
+                        href={sanitizeExternalUrl(thesis.supportingRefUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="min-h-[38px] px-3.5 rounded-xl bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold inline-flex items-center gap-1.5"
@@ -729,7 +730,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
                         <ExternalLink className="w-3 h-3" />
                       </a>
                       <a
-                        href={thesis.youtubeMethodUrl}
+                        href={sanitizeExternalUrl(thesis.youtubeMethodUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="min-h-[38px] px-3.5 rounded-xl bg-[#FEF2F2] hover:bg-red-100 text-[#B91C1C] text-[11px] font-semibold inline-flex items-center gap-1.5"
@@ -781,7 +782,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
                     <div className="text-[10px] font-semibold text-[#0F2429]">Tool/Standard: {st.toolOrStandard}</div>
                   </div>
                   <a
-                    href={st.linkUrl}
+                    href={sanitizeExternalUrl(st.linkUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[11px] font-semibold text-[#0F766E] inline-flex items-center gap-1 hover:underline pt-1 border-t border-[#E6EFEF]"
@@ -858,7 +859,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
 
                 <div className="pt-2.5 border-t border-[#EEF4F4] flex flex-wrap gap-2">
                   <a
-                    href={reg.repositoryUrl}
+                    href={sanitizeExternalUrl(reg.repositoryUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[36px] px-3 rounded-lg bg-[#0F766E] hover:bg-[#0D5F59] text-white text-[11px] font-semibold inline-flex items-center gap-1.5"
@@ -867,7 +868,7 @@ export function MedicalLibraryView({ onNotify }: MedicalLibraryViewProps) {
                     <ExternalLink className="w-3 h-3" />
                   </a>
                   <a
-                    href={reg.secondaryLinkUrl}
+                    href={sanitizeExternalUrl(reg.secondaryLinkUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[36px] px-3 rounded-lg bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold inline-flex items-center gap-1.5"

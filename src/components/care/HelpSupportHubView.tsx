@@ -278,6 +278,7 @@ const SOCIAL_HANDLES = [
 
 interface HelpSupportHubViewProps {
   initialSubTab?: SupportTab;
+  onSubTabChange?: (sub: SupportTab) => void;
   onNotify?: (msg: string, tone?: 'ok' | 'alert') => void;
   onNavigateCare?: (subTab: CareHubSubTab) => void;
   onNavigateApp?: (tab: 'book' | 'recovery') => void;
@@ -285,6 +286,7 @@ interface HelpSupportHubViewProps {
 
 export function HelpSupportHubView({
   initialSubTab = 'faqs',
+  onSubTabChange,
   onNotify,
   onNavigateCare,
   onNavigateApp,
@@ -488,7 +490,10 @@ export function HelpSupportHubView({
             <button
               key={key}
               type="button"
-              onClick={() => setSubTab(key)}
+              onClick={() => {
+                setSubTab(key);
+                onSubTabChange?.(key);
+              }}
               className={`min-h-[42px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
                 subTab === key
                   ? 'bg-[#0F766E] text-white border-[#0F766E]'

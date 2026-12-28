@@ -5,14 +5,14 @@
   --font-sans: "DM Sans", "Noto Sans Tamil", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #F6FAFA;
+  --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #EEF4F4;
-  --color-border-hairline: #DAE6E6;
-  --color-ink: #0F2429;
-  --color-ink-muted: #4A6066;
+  --color-surface-subtle: #F1F5F9;
+  --color-border-hairline: #CBD5E1;
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
   --color-teal-brand: #0F766E;
-  --color-teal-brand-hover: #0D5F59;
+  --color-teal-brand-hover: #0F5156;
   --color-teal-tint: #E6F4F3;
   --color-sos: #DC2626;
   --color-sos-hover: #B91C1C;
@@ -25,6 +25,8 @@
     color: var(--color-ink);
     background-color: var(--color-canvas);
     scroll-behavior: smooth;
+    scroll-padding-top: 76px;
+    scroll-padding-bottom: 84px;
   }
 
   h1, h2, h3, h4, .font-display {

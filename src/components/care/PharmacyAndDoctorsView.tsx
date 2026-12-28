@@ -534,7 +534,7 @@ export function PharmacyAndDoctorsView({
                               `OPD escort selected for ${center.hospitalName}.`,
                             )
                           }
-                          className="min-h-[34px] px-2.5 rounded-lg bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold"
+                          className="min-h-[40px] px-3 rounded-xl bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold"
                         >
                           Book Escort
                         </button>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Building2,
@@ -45,6 +45,8 @@ interface AdminGovernancePortalProps {
   onUpdateOrgSla: (orgId: string, preauthMins: number, dischargeMins: number, followupHours: number) => void;
   onResetDemoData?: () => void;
   onNotify: (msg: string, tone?: 'ok' | 'alert') => void;
+  initialTab?: AdminTab;
+  hideTabStrip?: boolean;
 }
 
 type AdminTab = 'protocols' | 'orgs' | 'analytics' | 'audit' | 'schema';
@@ -61,8 +63,13 @@ export function AdminGovernancePortal({
   onUpdateOrgSla,
   onResetDemoData,
   onNotify,
+  initialTab,
+  hideTabStrip = false,
 }: AdminGovernancePortalProps) {
-  const [tab, setTab] = useState<AdminTab>('protocols');
+  const [tab, setTab] = useState<AdminTab>(initialTab || 'protocols');
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [auditSearch, setAuditSearch] = useState('');
   const [schemaMode, setSchemaMode] = useState<'prisma' | 'rls'>('prisma');
   const [editingProtocolId, setEditingProtocolId] = useState<string | null>(null);
@@ -179,41 +186,43 @@ export function AdminGovernancePortal({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {([
-            ['protocols', 'Protocol CMS', FileCheck2],
-            ['orgs', 'Providers & TPAs', Building2],
-            ['analytics', 'Analytics & TAT', BarChart3],
-            ['audit', 'DPDP Audit Log', ShieldCheck],
-            ['schema', 'Prisma / SQL Schema', Database],
-          ] as const).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
-                tab === key
-                  ? 'bg-[#0F766E] text-white border-[#0F766E]'
-                  : 'bg-white text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {label}
-            </button>
-          ))}
-        </div>
+      {!hideTabStrip && (
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {([
+              ['protocols', 'Protocol CMS', FileCheck2],
+              ['orgs', 'Providers & TPAs', Building2],
+              ['analytics', 'Analytics & TAT', BarChart3],
+              ['audit', 'DPDP Audit Log', ShieldCheck],
+              ['schema', 'Prisma / SQL Schema', Database],
+            ] as const).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
+                  tab === key
+                    ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                    : 'bg-white text-[#4A6066] border-[#DAE6E6] hover:border-[#0F766E]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </button>
+            ))}
+          </div>
 
-        {onResetDemoData && (
-          <button
-            type="button"
-            onClick={onResetDemoData}
-            className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] hover:border-[#DC2626] text-xs font-medium text-[#4A6066] hover:text-[#DC2626]"
-          >
-            Reset Demo Data
-          </button>
-        )}
-      </div>
+          {onResetDemoData && (
+            <button
+              type="button"
+              onClick={onResetDemoData}
+              className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] hover:border-[#DC2626] text-xs font-medium text-[#4A6066] hover:text-[#DC2626]"
+            >
+              Reset Demo Data
+            </button>
+          )}
+        </div>
+      )}
 
       {/* PROTOCOL CMS */}
       {tab === 'protocols' && (
@@ -320,7 +329,7 @@ export function AdminGovernancePortal({
                                 referenceLinks: p.referenceLinks.map((l) => ({ ...l })),
                               });
                             }}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-[#F6FAFA] text-[#0F2429] border border-[#DAE6E6] hover:border-[#0F766E] font-semibold inline-flex items-center gap-1"
+                            className="min-h-[40px] px-3 rounded-xl bg-[#F6FAFA] text-[#0F2429] border border-[#DAE6E6] hover:border-[#0F766E] font-semibold inline-flex items-center gap-1"
                           >
                             <Pencil className="w-3 h-3" />
                             Edit
@@ -342,7 +351,7 @@ export function AdminGovernancePortal({
                                 updatedAtMs: Date.now(),
                               });
                             }}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] hover:border-[#0F766E] font-semibold inline-flex items-center gap-1"
+                            className="min-h-[40px] px-3 rounded-xl bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] hover:border-[#0F766E] font-semibold inline-flex items-center gap-1"
                           >
                             <Copy className="w-3 h-3" />
                             Duplicate
@@ -351,7 +360,7 @@ export function AdminGovernancePortal({
                             <button
                               type="button"
                               onClick={() => onUpdateProtocolStatus(p.id, 'clinically_reviewed')}
-                              className="min-h-[32px] px-2.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold"
+                              className="min-h-[40px] px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-semibold"
                             >
                               Review
                             </button>
@@ -360,7 +369,7 @@ export function AdminGovernancePortal({
                             <button
                               type="button"
                               onClick={() => onUpdateProtocolStatus(p.id, 'published')}
-                              className="min-h-[32px] px-2.5 rounded-lg bg-[#E6F4F3] text-[#0F766E] font-semibold"
+                              className="min-h-[40px] px-3 rounded-xl bg-[#E6F4F3] text-[#0F766E] font-semibold"
                             >
                               Publish
                             </button>
@@ -368,7 +377,7 @@ export function AdminGovernancePortal({
                             <button
                               type="button"
                               onClick={() => onUpdateProtocolStatus(p.id, 'draft')}
-                              className="min-h-[32px] px-2.5 rounded-lg bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] font-medium"
+                              className="min-h-[40px] px-3 rounded-xl bg-[#F6FAFA] text-[#4A6066] border border-[#DAE6E6] font-medium"
                             >
                               Unpublish
                             </button>

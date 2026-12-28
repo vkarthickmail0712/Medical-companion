@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -18,6 +18,7 @@ import {
   Phone,
   Plus,
   Printer,
+  QrCode,
   Receipt,
   Send,
   ShieldCheck,
@@ -28,13 +29,23 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { QrPassModal } from '../shared/QrPassModal';
 import { I18N_LABELS } from '../../data/recoveryProtocols';
 import {
+  computePayCounterNow,
+  detectDuplicateExpense,
   evaluateRedFlags,
   exportExpensesCsv,
+  formatDateIST,
   formatElapsedRecovery,
+  formatINRPaise,
   formatINRSimple,
+  formatTimeIST,
+  fromPaise,
   getSlaStatus,
+  sanitizeExternalUrl,
+  stripImageExifAndValidate,
+  toPaise,
 } from '../../lib/recoveryEngine';
 import type {
   BleedingStatus,
@@ -51,7 +62,7 @@ import type {
   SymptomLog,
 } from '../../types';
 
-type PatientSubView = 'today' | 'checkin' | 'claims' | 'messages' | 'library' | 'caregiver' | 'onboarding';
+export type PatientSubView = 'today' | 'checkin' | 'claims' | 'messages' | 'library' | 'caregiver' | 'onboarding';
 
 interface PatientRecoveryPortalProps {
   role: RecoveryRole;
@@ -81,6 +92,7 @@ interface PatientRecoveryPortalProps {
   patientNameDefault: string;
   onBookTeleconsult: () => void;
   onFindEr: () => void;
+  initialSubView?: PatientSubView;
 }
 
 const CATEGORY_LABEL: Record<MilestoneCategory, string> = {
@@ -148,6 +160,7 @@ export function PatientRecoveryPortal({
   patientNameDefault,
   onBookTeleconsult,
   onFindEr,
+  initialSubView,
 }: PatientRecoveryPortalProps) {
   const t = I18N_LABELS[lang];
   const isCaregiver = role === 'caregiver';
@@ -160,7 +173,9 @@ export function PatientRecoveryPortal({
     [protocols, activeCase, publishedProtocols],
   );
 
-  const [subView, setSubView] = useState<PatientSubView>(activeCase ? 'today' : 'onboarding');
+  const [subView, setSubView] = useState<PatientSubView>(
+    initialSubView || (activeCase ? 'today' : 'onboarding'),
+  );
   const elapsed = useMemo(
     () => (activeCase ? formatElapsedRecovery(activeCase.procedureTimestampMs) : { dayNumber: 0, hoursElapsed: 0, label: 'Day 0' }),
     [activeCase],
@@ -169,10 +184,10 @@ export function PatientRecoveryPortal({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     medication: true,
     wound_hygiene: true,
-    diet: true,
-    mobility: true,
-    comfort: true,
-    followup_lab: true,
+    diet: false,
+    mobility: false,
+    comfort: false,
+    followup_lab: false,
   });
 
   // Check-in form state
@@ -210,7 +225,24 @@ export function PatientRecoveryPortal({
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [showPrintSummary, setShowPrintSummary] = useState(false);
   const [showErCard, setShowErCard] = useState(false);
+  const [showErQr, setShowErQr] = useState(false);
   const [speakingEr, setSpeakingEr] = useState(false);
+
+  useEffect(() => {
+    if (!showPrintSummary && !showErCard) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowPrintSummary(false);
+        if (showErCard && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        setSpeakingEr(false);
+        setShowErCard(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showPrintSummary, showErCard]);
 
   // Onboarding state
   const [onboardTab, setOnboardTab] = useState<'manual' | 'uhid' | 'upload'>('manual');
@@ -249,8 +281,8 @@ export function PatientRecoveryPortal({
 
   const latestRedFlag = activeCase?.status === 'escalated' ? activeSymptoms.find((s) => s.triggeredRedFlag) : undefined;
   const logDateKey = useMemo(() => {
-    if (!activeCase) return new Date().toISOString().slice(0, 10);
-    return new Date(activeCase.procedureTimestampMs + selectedDay * 86400000).toISOString().slice(0, 10);
+    if (!activeCase) return formatDateIST(Date.now());
+    return formatDateIST(activeCase.procedureTimestampMs + selectedDay * 86400000);
   }, [activeCase, selectedDay]);
 
   const milestonesForDay = useMemo(() => {
@@ -296,20 +328,24 @@ export function PatientRecoveryPortal({
     return points;
   }, [protocol, elapsed.dayNumber]);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      onNotify('Keep check-in photos under 4 MB.', 'alert');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPhotoDataUrl(String(reader.result || ''));
+    try {
+      const res = await stripImageExifAndValidate(file, 4 * 1024 * 1024);
+      if (!res.ok) {
+        onNotify(res.error, 'alert');
+        return;
+      }
+      setPhotoDataUrl(res.dataUrl);
       setPhotoLabel(file.name);
-      onNotify('Private wound photo attached (visible only to you & your care team).');
-    };
-    reader.readAsDataURL(file);
+      onNotify('Private wound photo attached with GPS/EXIF metadata stripped.');
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Keep check-in photos under 4 MB (JPG, PNG, WebP).',
+        'alert',
+      );
+    }
   };
 
   const handleCheckInSubmit = (e: React.FormEvent) => {
@@ -426,6 +462,7 @@ export function PatientRecoveryPortal({
       hospitalName: obHospital.trim() || 'Apollo Hospitals, Greams Road',
       doctorName: 'Treating Physician',
       protocolId: chosenProto.id,
+      frozenProtocolVersion: chosenProto.version,
       uhid: onboardTab === 'uhid' ? uhidCode.trim() : `UHID-${String(Date.now()).slice(-6)}`,
       diagnosisText: obDiagnosis.trim() || chosenProto.title,
       procedureSubtype: selSubtype || chosenProto.subtypes[0] || '',
@@ -447,12 +484,11 @@ export function PatientRecoveryPortal({
     setSubView('today');
   };
 
-  const totalReimbursable =
-    Math.round(
-      activeExpenses
-        .filter((e) => e.eligibleForReimbursement)
-        .reduce((acc, e) => acc + e.amount, 0) * 100,
-    ) / 100;
+  const totalReimbursable = fromPaise(
+    activeExpenses
+      .filter((e) => e.eligibleForReimbursement)
+      .reduce((acc, e) => acc + toPaise(e.amount), 0),
+  );
 
   return (
     <div className="space-y-4">
@@ -530,14 +566,24 @@ export function PatientRecoveryPortal({
               · {activeCase.uhid} · {elapsed.label}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowErCard(true)}
-            className="min-h-[44px] px-3.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
-          >
-            <Volume2 className="w-4 h-4" />
-            <span>{t.erVoiceCard}</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowErQr(true)}
+              className="min-h-[44px] px-3.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <QrCode className="w-4 h-4 text-teal-200" />
+              <span>ER QR</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowErCard(true)}
+              className="min-h-[44px] px-3.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Volume2 className="w-4 h-4" />
+              <span>{t.erVoiceCard}</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -581,8 +627,8 @@ export function PatientRecoveryPortal({
               </div>
               <p className="text-xs sm:text-sm text-red-50 mt-1 leading-relaxed break-words whitespace-normal">
                 {lang === 'en'
-                  ? `${latestRedFlag.redFlagSummary || t.redFlagDefault} Your hospital care team has been notified.`
-                  : `${t.redFlagDefault}${latestRedFlag.temperatureF >= 100.4 ? ` (${latestRedFlag.temperatureF}°F)` : ''}`}
+                  ? `${latestRedFlag.redFlagSummary || t.redFlagDefault} Alert shared with care team at ${formatTimeIST(latestRedFlag.loggedAtMs)} IST.`
+                  : `${t.redFlagDefault}${latestRedFlag.temperatureF >= 100.4 ? ` (${latestRedFlag.temperatureF}°F)` : ''} · ${formatTimeIST(latestRedFlag.loggedAtMs)} IST`}
               </p>
             </div>
           </div>
@@ -923,6 +969,48 @@ export function PatientRecoveryPortal({
               </div>
             </div>
 
+            {/* Pinned Above-the-Fold Next Due Action + Clinical Authority Banner */}
+            {(() => {
+              const nextMed = medsForDay.find((m) => !isTaskDone(`med:${m.id}`));
+              const nextMilestone = milestonesForDay.find((m) => !isTaskDone(`milestone:${m.id}`));
+              const headline = nextMed
+                ? `Next Dose Due: ${nextMed.drugName} (${nextMed.dosage}) · ${nextMed.scheduledTimes.join(', ')}`
+                : nextMilestone
+                  ? `Next Recovery Task: ${nextMilestone.title}`
+                  : `All Day ${selectedDay} medications & recovery tasks logged!`;
+              return (
+                <div className="bg-[#F0FDFA] border border-teal-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-[#0F766E]">NEXT DUE NOW</span>
+                      <span className="text-[11px] font-semibold text-[#0F2429] bg-white border border-[#CBD5E1] px-2 py-0.5 rounded-md tabular-nums">
+                        Frozen Protocol v{activeCase.frozenProtocolVersion || protocol.version}
+                      </span>
+                    </div>
+                    <div className="font-semibold text-[#0F2429]">{headline}</div>
+                    <div className="text-[11px] text-[#4A6066]">
+                      Surgeon Override Rule: Your signed hospital discharge prescription &amp; custom instructions override app template defaults.
+                    </div>
+                  </div>
+                  {(nextMed || nextMilestone) && !isCaregiver && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onToggleTask(
+                          activeCase.id,
+                          nextMed ? `med:${nextMed.id}` : `milestone:${nextMilestone!.id}`,
+                          logDateKey,
+                        )
+                      }
+                      className="min-h-[44px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold shrink-0"
+                    >
+                      Mark Next Due Done
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Medications Checklist */}
             <div className="bg-white border border-[#DAE6E6] rounded-2xl overflow-hidden">
               <button
@@ -947,7 +1035,7 @@ export function PatientRecoveryPortal({
                       );
                       const done = Boolean(logEntry);
                       const givenTime = logEntry?.completedAtMs
-                        ? new Date(logEntry.completedAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                        ? formatTimeIST(logEntry.completedAtMs)
                         : '';
                       const givenBy =
                         logEntry?.loggedByName ||
@@ -1469,11 +1557,16 @@ export function PatientRecoveryPortal({
                           : `${claim.claimType === 'discharge_final' ? 'IRDAI 3h Discharge SLA' : 'IRDAI 1h Pre-Auth SLA'}: ${sla.label}`}
                       </div>
                       <div className="text-sm font-bold text-[#0F2429] tabular-nums mt-1">
-                        Claimed {formatINRSimple(claim.claimedAmount)}
+                        Claimed {formatINRPaise(claim.claimedAmount)} · Pay Counter Now: <span className="text-[#0F766E]">{formatINRPaise(computePayCounterNow(claim.claimedAmount, claim.approvedAmount))}</span>
                       </div>
-                      {(claim.approvedAmount > 0 || claim.deductedAmount > 0) && (
+                      {(claim.approvedAmount > 0 || claim.deductedAmount > 0 || claim.claimStatus === 'settled') && (
                         <div className="text-xs text-[#4A6066] tabular-nums">
-                          Approved {formatINRSimple(claim.approvedAmount)} · Deducted {formatINRSimple(claim.deductedAmount)}
+                          Approved {formatINRPaise(claim.approvedAmount)} · Deducted {formatINRPaise(claim.deductedAmount)}
+                          {claim.claimStatus === 'settled' && (
+                            <span className="ml-1.5 font-bold text-emerald-700">
+                              · UTR Paid{claim.utrNumber ? ` (${claim.utrNumber})` : ''}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1634,7 +1727,7 @@ export function PatientRecoveryPortal({
                   Out-of-Pocket Expense Log
                 </h3>
                 <p className="text-xs text-[#4A6066] mt-0.5 tabular-nums">
-                  Total reimbursable receipts: <strong className="text-[#0F2429]">{formatINRSimple(totalReimbursable)}</strong>
+                  Total reimbursable receipts: <strong className="text-[#0F2429]">{formatINRPaise(totalReimbursable)}</strong> · Keep original GST/stamped physical bills for TPA scrutiny.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1686,9 +1779,20 @@ export function PatientRecoveryPortal({
                     }
                     setEditingExpenseId(null);
                   } else {
+                    const expenseDate = formatDateIST(Date.now());
+                    const dup = detectDuplicateExpense(activeExpenses, {
+                      caseId: activeCase.id,
+                      expenseDate,
+                      vendorName: expVendor.trim(),
+                      amount: amt,
+                    });
+                    if (dup) {
+                      onNotify(`Possible duplicate bill: "${dup.vendorName}" for ₹${dup.amount} was already logged today (${dup.expenseDate}).`, 'alert');
+                      return;
+                    }
                     onAddExpense({
                       caseId: activeCase.id,
-                      expenseDate: new Date().toISOString().slice(0, 10),
+                      expenseDate,
                       vendorName: expVendor.trim(),
                       category: expCat,
                       amount: amt,
@@ -1798,7 +1902,15 @@ export function PatientRecoveryPortal({
           </div>
 
           {showPrintSummary && (
-            <div className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center print:static print:bg-white print:p-0">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Reimbursement Packet Summary"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setShowPrintSummary(false);
+              }}
+              className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center print:static print:bg-white print:p-0"
+            >
               <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-[#DAE6E6] shadow-2xl p-6 space-y-5 print:shadow-none print:border-0 print:max-h-none">
                 <div className="flex items-start justify-between gap-3 border-b border-[#EEF4F4] pb-4">
                   <div>
@@ -1815,7 +1927,7 @@ export function PatientRecoveryPortal({
                   <button
                     type="button"
                     onClick={() => setShowPrintSummary(false)}
-                    className="p-1.5 rounded-lg hover:bg-[#EEF4F4] print:hidden"
+                    className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#EEF4F4] flex items-center justify-center shrink-0 print:hidden"
                     aria-label="Close print preview"
                   >
                     <X className="w-4 h-4 text-[#4A6066]" />
@@ -2024,7 +2136,7 @@ export function PatientRecoveryPortal({
                 {protocol.referenceLinks.map((lnk, i) => (
                   <a
                     key={i}
-                    href={lnk.url}
+                    href={sanitizeExternalUrl(lnk.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[40px] px-3.5 rounded-xl border border-[#DAE6E6] hover:border-[#0F766E] text-xs font-medium text-[#0F766E] inline-flex items-center gap-1.5"
@@ -2167,6 +2279,15 @@ export function PatientRecoveryPortal({
             role="dialog"
             aria-modal="true"
             aria-label="5-Line ER Voice Readout Card"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                  window.speechSynthesis.cancel();
+                }
+                setSpeakingEr(false);
+                setShowErCard(false);
+              }
+            }}
             className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs p-4 flex items-center justify-center"
           >
             <div className="w-full max-w-lg rounded-2xl bg-white border-2 border-[#DC2626] p-5 sm:p-6 space-y-4 shadow-2xl">
@@ -2222,11 +2343,40 @@ export function PatientRecoveryPortal({
                   <Phone className="w-4 h-4" />
                   {t.callSurgeon}
                 </a>
+                <button
+                  type="button"
+                  onClick={() => setShowErQr(true)}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#E6F4F3] border border-[#0F766E] text-[#0F766E] text-xs font-bold inline-flex items-center gap-2"
+                >
+                  <QrCode className="w-4 h-4" />
+                  Show ER QR
+                </button>
               </div>
             </div>
           </div>
         );
       })()}
+
+      {activeCase && (
+        <QrPassModal
+          open={showErQr}
+          onClose={() => setShowErQr(false)}
+          title={`ER & ABHA Emergency QR · ${activeCase.patientName}`}
+          subtitle="Scan at 108 ambulance / hospital ER triage desk for instant clinical handover"
+          badgeText="5-Line ER Emergency QR Card"
+          filenameSlug={`manitha-er-qr-${activeCase.uhid}`}
+          payload={{
+            kind: 'abha_er',
+            patientName: `${activeCase.patientName} (${activeCase.uhid})`,
+            bloodGroup: `${elapsed.label} Post-Op`,
+            abhaNumber: activeCase.abhaNumber || 'Pending',
+            allergies: activeCase.diagnosisText,
+            emergencyPhone: activeCase.careTeamPhone || '108',
+            preferredHospital: activeCase.hospitalName,
+          }}
+          onNotify={onNotify}
+        />
+      )}
     </div>
   );
 }

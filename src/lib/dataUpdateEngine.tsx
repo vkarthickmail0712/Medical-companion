@@ -6,6 +6,7 @@ export interface DomainTrendUpdate {
     | 'india_hospitals'
     | 'tn_hospitals'
     | 'camps'
+    | 'blood_donors'
     | 'books_references'
     | 'diseases'
     | 'policies'
@@ -52,7 +53,7 @@ function makeLocalFallback(nowMs: number, mode: TrendSnapshot['refreshMode'] = '
     nextScheduledRefreshAt: new Date(nowMs + TEN_MINUTES_MS).toISOString(),
     refreshMode: mode,
     provenanceNote:
-      'Local 10-minute refresh snapshot active covering India & Tamil Nadu hospitals, health camps, books/PhD references, seasonal trends, policies, schemes, AYUSH & cost calculator benchmarks.',
+      'Local 10-minute refresh snapshot active covering India & Tamil Nadu hospitals, pan-India camps, blood banks & organ donors, books/PhD references, seasonal trends, policies, schemes, AYUSH & cost calculator benchmarks.',
     domains: [
       {
         key: 'india_hospitals',
@@ -78,14 +79,25 @@ function makeLocalFallback(nowMs: number, mode: TrendSnapshot['refreshMode'] = '
       },
       {
         key: 'camps',
-        title: 'Free Health Camps & Screening Drives',
-        regionScope: 'Chennai',
-        recordCount: 12,
+        title: 'Health & Blood Camps (Chennai, TN & All India)',
+        regionScope: 'India',
+        recordCount: 30,
         lastUpdatedAt: iso,
         status: 'Local Snapshot',
-        trendHighlight: 'Monthly Chennai free BP, sugar, eye, maternal & heart screening camps with newsletter alerts.',
-        featuredItems: ['T. Nagar BP/Sugar Drive', 'Anna Nagar Vision Check', 'Adyar Women Wellness', 'Velachery Heart Camp'],
+        trendHighlight: '30 Chennai, Tamil Nadu district & Pan-India free health, blood donation & organ pledge drives.',
+        featuredItems: ['Madurai Aravind Eye', 'Coimbatore CMCH Blood', 'AIIMS Delhi / NOTTO', 'Tata Memorial Mumbai'],
         linkedCareSubTab: 'camps',
+      },
+      {
+        key: 'blood_donors',
+        title: 'Blood Banks, Organ & Seva Donor Directory',
+        regionScope: 'India',
+        recordCount: 36,
+        lastUpdatedAt: iso,
+        status: 'Local Snapshot',
+        trendHighlight: '16 Blood Banks (TN & India), 12 Blood Volunteers (incl. Bombay Oh) & 8 Organ/Eye/Stem registries + Online Onboarding.',
+        featuredItems: ['RGGGH & IRCS Blood Banks', 'TRANSTAN TN & NOTTO', 'DATRI Stem Cell', 'Online Onboarding'],
+        linkedCareSubTab: 'donors',
       },
       {
         key: 'books_references',
@@ -168,7 +180,7 @@ function loadStoredState(): StoredEngineState {
     const raw = localStorage.getItem(SYNC_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as StoredEngineState;
-      if (parsed?.snapshot?.domains?.length >= 9) return parsed;
+      if (parsed?.snapshot?.domains?.length >= 10) return parsed;
     }
   } catch {
     // ignore storage errors
@@ -176,7 +188,7 @@ function loadStoredState(): StoredEngineState {
   const initial = makeLocalFallback(Date.now());
   return {
     snapshot: initial,
-    logs: [{ at: initial.lastRefreshedAt, mode: 'local_fallback', summary: 'Initialized MN-Sync v2.0 across 9 datasets (India, TN, Chennai & Global)' }],
+    logs: [{ at: initial.lastRefreshedAt, mode: 'local_fallback', summary: 'Initialized MN-Sync v2.0 across 10 datasets (India, TN, Chennai & Global)' }],
     autoSyncEnabled: true,
   };
 }
@@ -371,7 +383,7 @@ export function DataFreshnessBar({ onOpenSyncCenter }: { onOpenSyncCenter?: () =
           type="button"
           onClick={() => void refreshNow(true)}
           disabled={refreshing}
-          className="min-h-[30px] px-2.5 rounded-lg bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[#0F2429] font-semibold inline-flex items-center gap-1 disabled:opacity-60"
+          className="min-h-[40px] px-3 rounded-xl bg-[#F6FAFA] hover:bg-[#E6F4F3] border border-[#DAE6E6] text-[#0F2429] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
         >
           <RefreshCw className={`w-3 h-3 text-[#0F766E] ${refreshing ? 'animate-spin' : ''}`} />
           {refreshing ? 'Checking…' : 'Refresh Now'}

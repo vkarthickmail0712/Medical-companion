@@ -34,8 +34,8 @@ const PERSONA_DEFS: Array<{
     Icon: HeartPulse,
     steps: [
       { id: 'sym', label: 'Check Symptoms', hint: 'Find specialist', target: { tab: 'hospitals', careSubTab: 'shop' } },
-      { id: 'hosp', label: 'Pick Hospital', hint: '27 Chennai hubs', target: { tab: 'hospitals', careSubTab: 'directory' } },
-      { id: 'book', label: 'Book Attender', hint: 'Escort / home', target: { tab: 'book' } },
+      { id: 'hosp', label: 'Pick Hospital', hint: '27 hubs & Blood', target: { tab: 'hospitals', careSubTab: 'directory' } },
+      { id: 'book', label: 'Book Attender', hint: 'Or ₹0 Seva help', target: { tab: 'book' } },
       { id: 'track', label: 'Live Track', hint: 'GPS + OTP', target: { tab: 'track' } },
       { id: 'rec', label: 'Track Recovery', hint: 'Meds & claims', target: { tab: 'recovery' } },
     ],
@@ -48,7 +48,7 @@ const PERSONA_DEFS: Array<{
     steps: [
       { id: 'shift', label: 'Go Online', hint: 'Accept shift', target: { tab: 'companion' } },
       { id: 'otp', label: 'Verify Start OTP', hint: 'Meet patient', target: { tab: 'companion' } },
-      { id: 'guide', label: 'Hospital Guide', hint: '7 desk steps', target: { tab: 'hospitals', careSubTab: 'guide' } },
+      { id: 'guide', label: 'Hospital & Blood', hint: 'Desks & banks', target: { tab: 'hospitals', careSubTab: 'donors' } },
       { id: 'amb', label: 'TN Ambulances', hint: '108 / 112 hubs', target: { tab: 'hospitals', careSubTab: 'ambulances' } },
       { id: 'end', label: 'Close Visit', hint: 'End OTP + log', target: { tab: 'companion' } },
     ],
@@ -73,7 +73,7 @@ const PERSONA_DEFS: Array<{
     Icon: GraduationCap,
     steps: [
       { id: 'lib', label: 'Books & PhD Theses', hint: 'Refs & Lab Decoder', target: { tab: 'hospitals', careSubTab: 'library' } },
-      { id: 'guide', label: 'Hospital & Labs', hint: '7 desk steps', target: { tab: 'hospitals', careSubTab: 'guide' } },
+      { id: 'guide', label: 'Hospital & Camps', hint: '30 TN & India drives', target: { tab: 'hospitals', careSubTab: 'camps' } },
       { id: 'dept', label: 'Dept Mind Map', hint: 'Specialty tree', target: { tab: 'hospitals', careSubTab: 'departments' } },
       { id: 'ayush', label: 'AYUSH & Holistic', hint: 'Siddha / Ayurveda', target: { tab: 'hospitals', careSubTab: 'ayush' } },
       { id: 'pat', label: 'Disease Patterns', hint: 'Top 30 India', target: { tab: 'hospitals', careSubTab: 'patterns' } },

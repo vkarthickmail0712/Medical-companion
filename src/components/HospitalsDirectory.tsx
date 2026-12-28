@@ -60,6 +60,15 @@ export function HospitalsDirectory({
     }
   }, [savedIds]);
 
+  useEffect(() => {
+    if (!detailHospital) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDetailHospital(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [detailHospital]);
+
   const toggleSaved = (id: string) => {
     setSavedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
@@ -316,7 +325,7 @@ export function HospitalsDirectory({
                         <button
                           type="button"
                           onClick={() => onBookHospital(h)}
-                          className="min-h-[32px] px-3 rounded-lg bg-[#0F766E] text-white font-semibold"
+                          className="min-h-[40px] px-3.5 rounded-xl bg-[#0F766E] text-white font-semibold"
                         >
                           Book Here
                         </button>
@@ -480,7 +489,15 @@ export function HospitalsDirectory({
 
       {/* Interactive Hospital Detail Modal */}
       {detailHospital && (
-        <div className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${detailHospital.name} details`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDetailHospital(null);
+          }}
+          className="fixed inset-0 z-50 bg-[#0F2429]/50 p-4 flex items-center justify-center"
+        >
           <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-[#DAE6E6] shadow-2xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -498,7 +515,7 @@ export function HospitalsDirectory({
               <button
                 type="button"
                 onClick={() => setDetailHospital(null)}
-                className="p-1.5 rounded-lg hover:bg-[#EEF4F4]"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#EEF4F4] flex items-center justify-center shrink-0"
                 aria-label="Close hospital details"
               >
                 <X className="w-5 h-5 text-[#4A6066]" />
@@ -536,7 +553,7 @@ export function HospitalsDirectory({
                     setDetailHospital(null);
                     onQuickNavigate('guide');
                   }}
-                  className="min-h-[36px] px-3 rounded-lg bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
                 >
                   Hospital Process Guide
                 </button>
@@ -546,7 +563,7 @@ export function HospitalsDirectory({
                     setDetailHospital(null);
                     onQuickNavigate('camps');
                   }}
-                  className="min-h-[36px] px-3 rounded-lg bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
                 >
                   Free Health Camps
                 </button>
@@ -556,7 +573,7 @@ export function HospitalsDirectory({
                     setDetailHospital(null);
                     onQuickNavigate('insurers');
                   }}
-                  className="min-h-[36px] px-3 rounded-lg bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
                 >
                   Decode Insurance
                 </button>
@@ -566,7 +583,7 @@ export function HospitalsDirectory({
                     setDetailHospital(null);
                     onQuickNavigate('schemes');
                   }}
-                  className="min-h-[36px] px-3 rounded-lg bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#F6FAFA] border border-[#DAE6E6] font-semibold text-[#0F766E]"
                 >
                   Govt Schemes
                 </button>

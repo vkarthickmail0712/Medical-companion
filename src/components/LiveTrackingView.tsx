@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertOctagon,
   Check,
@@ -8,6 +8,7 @@ import {
   FileText,
   MessageSquare,
   Phone,
+  QrCode,
   Receipt,
   Send,
   Share2,
@@ -26,6 +27,7 @@ import {
 import type { BookingRecord, ChatMessage, CompanionProfile } from '../types';
 import { CityMap } from './CityMap';
 import { CompanionAvatar } from './CompanionAvatar';
+import { QrPassModal } from './shared/QrPassModal';
 
 interface LiveTrackingViewProps {
   booking: BookingRecord;
@@ -56,8 +58,21 @@ export function LiveTrackingView({
   const [sendingChat, setSendingChat] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
+  const [showVisitQr, setShowVisitQr] = useState(false);
   const [selectedRating, setSelectedRating] = useState(booking.rating || 5);
   const [reviewText, setReviewText] = useState(booking.reviewNote || '');
+
+  useEffect(() => {
+    if (!showCallModal && !showInvoice) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowCallModal(false);
+        setShowInvoice(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showCallModal, showInvoice]);
 
   const companion = companions.find((c) => c.id === booking.companionId) || companions[0];
   const service = getServiceById(booking.serviceType);
@@ -100,6 +115,14 @@ export function LiveTrackingView({
           >
             <Share2 className="w-4 h-4 text-[#0F766E]" />
             Share Live Link
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowVisitQr(true)}
+            className="min-h-[44px] px-3.5 rounded-xl border border-[#0F766E] bg-[#E6F4F3] text-sm font-semibold text-[#0F766E] hover:bg-teal-100 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <QrCode className="w-4 h-4" />
+            Visit QR
           </button>
           <button
             type="button"
@@ -214,7 +237,7 @@ export function LiveTrackingView({
                     <button
                       type="button"
                       onClick={() => onAdvanceStatus(booking, 'en_route')}
-                      className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100"
+                      className="min-h-[40px] text-xs font-medium px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100"
                     >
                       Mark En Route
                     </button>
@@ -223,7 +246,7 @@ export function LiveTrackingView({
                     <button
                       type="button"
                       onClick={() => onAdvanceStatus(booking, 'arrived')}
-                      className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100"
+                      className="min-h-[40px] text-xs font-medium px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100"
                     >
                       Mark Arrived
                     </button>
@@ -232,7 +255,7 @@ export function LiveTrackingView({
                     <button
                       type="button"
                       onClick={() => onAdvanceStatus(booking, 'in_progress')}
-                      className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100"
+                      className="min-h-[40px] text-xs font-medium px-3.5 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100"
                     >
                       Start Visit
                     </button>
@@ -241,7 +264,7 @@ export function LiveTrackingView({
                     <button
                       type="button"
                       onClick={() => onAdvanceStatus(booking, 'completed')}
-                      className="text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                      className="min-h-[40px] text-xs font-medium px-3.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
                     >
                       Complete Visit
                     </button>
@@ -249,7 +272,7 @@ export function LiveTrackingView({
                   <button
                     type="button"
                     onClick={() => onCancelBooking(booking)}
-                    className="text-xs font-medium px-3 py-1.5 rounded-lg text-[#4A6066] hover:text-red-700 hover:bg-red-50"
+                    className="min-h-[40px] text-xs font-medium px-3.5 rounded-xl text-[#4A6066] hover:text-red-700 hover:bg-red-50"
                   >
                     Cancel
                   </button>
@@ -407,6 +430,7 @@ export function LiveTrackingView({
             <form onSubmit={handleChatSubmit} className="p-3 border-t border-[#EEF4F4] flex gap-2 bg-white">
               <input
                 type="text"
+                aria-label="Message companion"
                 maxLength={500}
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
@@ -497,6 +521,9 @@ export function LiveTrackingView({
           role="dialog"
           aria-modal="true"
           aria-label={`Masked call preview for ${companion.name}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowCallModal(false);
+          }}
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div className="bg-white border border-[#DAE6E6] rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-xl">
@@ -532,6 +559,9 @@ export function LiveTrackingView({
           role="dialog"
           aria-modal="true"
           aria-label="Digital Care Invoice"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowInvoice(false);
+          }}
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div className="bg-white border border-[#DAE6E6] rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl">
@@ -545,7 +575,7 @@ export function LiveTrackingView({
               <button
                 type="button"
                 onClick={() => setShowInvoice(false)}
-                className="w-9 h-9 rounded-lg hover:bg-[#EEF4F4] flex items-center justify-center text-[#4A6066]"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#EEF4F4] flex items-center justify-center text-[#4A6066]"
                 aria-label="Close invoice"
               >
                 <X className="w-4 h-4" />
@@ -602,6 +632,25 @@ export function LiveTrackingView({
           </div>
         </div>
       )}
+
+      <QrPassModal
+        open={showVisitQr}
+        onClose={() => setShowVisitQr(false)}
+        title={`Visit Handshake QR · ${booking.id}`}
+        subtitle={`Show this QR to ${companion.name} on arrival for instant verified check-in`}
+        badgeText="Verified Visit Pass QR"
+        filenameSlug={`manitha-visit-${booking.id}`}
+        payload={{
+          kind: 'visit',
+          bookingId: booking.id,
+          shareCode: booking.shareCode,
+          hospitalName: booking.hospitalName,
+          companionName: companion.name,
+          patientName: booking.patientName,
+          otpHint: 'OTP Verified',
+          startOtp: booking.startOtp,
+        }}
+      />
     </div>
   );
 }

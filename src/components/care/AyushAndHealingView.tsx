@@ -352,7 +352,7 @@ export function AyushAndHealingView({ onBookEscort }: AyushAndHealingViewProps) 
                 <button
                   type="button"
                   onClick={() => onBookEscort(`OPD escort to ${h.name} (${h.city})`)}
-                  className="min-h-[34px] px-3 rounded-lg bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#E6F4F3] hover:bg-teal-100 text-[#0F766E] text-[11px] font-semibold"
                 >
                   Book Escort
                 </button>

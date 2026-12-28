@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import {
   buildFhirClaimPacket,
+  computeClaimTotalsPaise,
+  formatINRPaise,
   formatINRSimple,
   getSlaStatus,
   validateNhcxClaimPacket,
@@ -30,6 +32,8 @@ interface InsurerPortalProps {
     decision: 'approved' | 'partial_approved' | 'rejected' | 'settled',
     updatedItems: ClaimLineItem[],
     note: string,
+    utrNumber?: string,
+    expectedVersion?: number,
   ) => void;
 }
 
@@ -54,6 +58,7 @@ export function InsurerPortal({
   // Adjudication state
   const [decision, setDecision] = useState<'approved' | 'partial_approved' | 'rejected' | 'settled'>('partial_approved');
   const [adjNote, setAdjNote] = useState('');
+  const [utrInput, setUtrInput] = useState('');
   const [draftItems, setDraftItems] = useState<Record<string, { approved: number; reason: string; clause: string }>>({});
 
   const filteredClaims = useMemo(() => {
@@ -100,6 +105,12 @@ export function InsurerPortal({
     e.preventDefault();
     if (!activeClaim) return;
     setAdjError('');
+
+    if (decision === 'settled' && utrInput.trim().length < 6) {
+      setAdjError('Enter a valid Bank UTR Number (min 6 characters) before marking Claim Settled (UTR Paid).');
+      return;
+    }
+
     if (decision === 'rejected') {
       const hasLineReason = activeClaim.lineItems.some((li) => getItemDraft(li).reason.trim().length > 0);
       if (!hasLineReason && !adjNote.trim()) {
@@ -107,6 +118,19 @@ export function InsurerPortal({
         return;
       }
     }
+
+    if (decision === 'partial_approved') {
+      const missingDeductionReason = activeClaim.lineItems.some((li) => {
+        const d = getItemDraft(li);
+        const approved = Math.max(0, Math.min(li.billedAmount, Number(d.approved) || 0));
+        return li.billedAmount - approved > 0 && !d.reason.trim() && !adjNote.trim();
+      });
+      if (missingDeductionReason) {
+        setAdjError('Every deducted line item requires a deduction reason & policy clause reference.');
+        return;
+      }
+    }
+
     const nextItems: ClaimLineItem[] = activeClaim.lineItems.map((li) => {
       const d = getItemDraft(li);
       const approved =
@@ -115,20 +139,29 @@ export function InsurerPortal({
           : decision === 'rejected'
             ? 0
             : Math.max(0, Math.min(li.billedAmount, Number(d.approved) || 0));
-      const deducted = li.billedAmount - approved;
+      const deducted = Math.round((li.billedAmount - approved) * 100) / 100;
       return {
         ...li,
         approvedAmount: approved,
         deductionReason:
           deducted > 0
-            ? d.reason.trim() || (decision === 'rejected' ? 'Rejected per policy exclusion review' : 'Non-payable consumable deduction')
+            ? d.reason.trim() || adjNote.trim() || 'Policy exclusion / non-payable deduction'
             : '',
         policyClauseRef:
           deducted > 0 ? d.clause.trim() || 'Clause 4.2 · Policy Terms' : '',
       };
     });
-    onAdjudicateClaim(activeClaim.id, decision, nextItems, adjNote.trim());
+
+    onAdjudicateClaim(
+      activeClaim.id,
+      decision,
+      nextItems,
+      adjNote.trim(),
+      decision === 'settled' ? utrInput.trim() : undefined,
+      activeClaim.version ?? 1,
+    );
     setAdjNote('');
+    if (decision === 'settled') setUtrInput('');
   };
 
   const statusTone = (status: NhcxClaimStatus) => {
@@ -240,7 +273,7 @@ export function InsurerPortal({
       {activeClaim && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Pane: Policy Snapshot, Line Items, FHIR Packet */}
-          <div className="lg:col-span-6 bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="lg:col-span-6 bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-4 lg:max-h-[75vh] lg:overflow-y-auto">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-display text-base font-bold text-[#0F2429]">
@@ -249,6 +282,16 @@ export function InsurerPortal({
                 <p className="text-xs text-[#4A6066] mt-0.5 tabular-nums">
                   Policy {activeClaim.policyNumber} · HFR {activeClaim.hospitalHfrId} · ABHA {activeClaim.abhaNumber}
                 </p>
+                <div className="mt-1 flex flex-wrap gap-2 text-[11px]">
+                  <span className="font-semibold text-[#0F766E]">
+                    Version v{activeClaim.version ?? 1}
+                  </span>
+                  {activeClaim.claimStatus === 'settled' && activeClaim.utrNumber && (
+                    <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md tabular-nums">
+                      UTR Paid: {activeClaim.utrNumber}
+                    </span>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
@@ -321,10 +364,20 @@ export function InsurerPortal({
                 </tbody>
               </table>
             </div>
+            {(() => {
+              const totals = computeClaimTotalsPaise(activeClaim.lineItems);
+              return (
+                <div className="rounded-xl bg-[#F6FAFA] border border-[#DAE6E6] p-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                  <span>Billed: <strong className="text-[#0F2429]">{formatINRPaise(totals.claimedAmount)}</strong></span>
+                  <span>Approved: <strong className="text-[#0F766E]">{formatINRPaise(totals.approvedAmount)}</strong></span>
+                  <span>Deducted: <strong className="text-amber-800">{formatINRPaise(totals.deductedAmount)}</strong></span>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Right Pane: Raise Query | Adjudicate | Audit */}
-          <div className="lg:col-span-6 bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="lg:col-span-6 bg-white border border-[#DAE6E6] rounded-2xl p-4 sm:p-5 space-y-4 lg:max-h-[75vh] lg:overflow-y-auto">
             <div className="grid grid-cols-3 gap-1.5">
               {([
                 ['query', 'Raise Query', HelpCircle],
@@ -481,6 +534,24 @@ export function InsurerPortal({
                   </div>
                 )}
 
+                {decision === 'settled' && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 space-y-1.5">
+                    <label className="block text-[11px] font-bold text-emerald-900">
+                      Bank Settlement UTR Reference (Required for Final Payout)
+                    </label>
+                    <input
+                      type="text"
+                      value={utrInput}
+                      onChange={(e) => {
+                        setUtrInput(e.target.value);
+                        if (adjError) setAdjError('');
+                      }}
+                      placeholder="e.g., UTR20261228AXIS9941"
+                      className="w-full min-h-[40px] px-3 rounded-xl border border-emerald-300 bg-white text-xs font-mono text-[#0F2429]"
+                    />
+                  </div>
+                )}
+
                 <input
                   type="text"
                   value={adjNote}
@@ -488,7 +559,7 @@ export function InsurerPortal({
                     setAdjNote(e.target.value);
                     if (adjError) setAdjError('');
                   }}
-                  placeholder={decision === 'rejected' ? 'Required: Rejection reason / policy clause...' : 'Optional adjudication remark...'}
+                  placeholder={decision === 'rejected' ? 'Required: Rejection reason / policy clause...' : 'Adjudication remark / IRDAI justification...'}
                   className="w-full min-h-[42px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs"
                 />
                 {adjError && (
@@ -498,7 +569,7 @@ export function InsurerPortal({
                   type="submit"
                   className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold"
                 >
-                  Save Decision &amp; Notify Parties
+                  {decision === 'settled' ? 'Confirm UTR Settlement (Paid)' : 'Save Decision & Notify Parties'}
                 </button>
               </form>
             )}

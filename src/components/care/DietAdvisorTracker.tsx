@@ -368,7 +368,7 @@ export function DietAdvisorTracker() {
               <button
                 type="button"
                 onClick={() => setTracker(buildInitialTracker(activePreset.id))}
-                className="min-h-[34px] px-2.5 rounded-lg border border-[#DAE6E6] text-[11px] font-semibold text-[#4A6066] inline-flex items-center gap-1"
+                className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] text-[11px] font-semibold text-[#4A6066] inline-flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset

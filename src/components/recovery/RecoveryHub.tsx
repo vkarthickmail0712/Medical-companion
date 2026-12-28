@@ -21,7 +21,7 @@ import {
   INITIAL_SYMPTOM_LOGS,
   RECOVERY_DEMO_USERS,
 } from '../../data/recoveryProtocols';
-import { dispatchNotificationLog, evaluateRedFlags } from '../../lib/recoveryEngine';
+import { computeClaimTotalsPaise, dispatchNotificationLog, evaluateRedFlags } from '../../lib/recoveryEngine';
 import type {
   CareMessage,
   ClaimLineItem,
@@ -38,10 +38,11 @@ import type {
   RecoveryRole,
   SymptomLog,
 } from '../../types';
+import type { RecoveryPlatformController } from '../../hooks/useRecoveryPlatformState';
 import { AdminGovernancePortal } from './AdminGovernancePortal';
 import { HospitalPortal } from './HospitalPortal';
 import { InsurerPortal } from './InsurerPortal';
-import { PatientRecoveryPortal } from './PatientRecoveryPortal';
+import { PatientRecoveryPortal, type PatientSubView } from './PatientRecoveryPortal';
 
 const STORAGE_KEY = 'manithaneeyam_recovery_platform_v1';
 
@@ -96,6 +97,10 @@ function loadInitialState(): PersistedRecoveryState {
 }
 
 interface RecoveryHubProps {
+  initialRole?: RecoveryRole;
+  initialPatientSubView?: PatientSubView;
+  hideRoleSwitcher?: boolean;
+  externalController?: RecoveryPlatformController;
   abhaNumberDefault: string;
   patientNameDefault: string;
   isSignedIn: boolean;
@@ -116,6 +121,10 @@ const ROLE_OPTIONS: Array<{ id: RecoveryRole; label: string; Icon: typeof HeartP
 ];
 
 export function RecoveryHub({
+  initialRole,
+  initialPatientSubView,
+  hideRoleSwitcher = false,
+  externalController,
   abhaNumberDefault,
   patientNameDefault,
   isSignedIn,
@@ -127,21 +136,33 @@ export function RecoveryHub({
   onNotify,
 }: RecoveryHubProps) {
   const demoRolesEnabled = !import.meta.env.PROD || import.meta.env.VITE_ENABLE_DEMO_ROLES === 'true';
-  const [state, setState] = useState<PersistedRecoveryState>(loadInitialState);
-  const [role, setRole] = useState<RecoveryRole>('patient');
+  const [internalState, setInternalState] = useState<PersistedRecoveryState>(loadInitialState);
+  const [role, setRole] = useState<RecoveryRole>(initialRole || 'patient');
   const [lang, setLang] = useState<PreferredLang>('en');
-  const [activeCaseId, setActiveCaseId] = useState<string>(() => state.cases[0]?.id || '');
+  const [internalCaseId, setInternalCaseId] = useState<string>(() => internalState.cases[0]?.id || '');
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState<'all' | RecoveryNotification['category']>('all');
 
+  const state = externalController ? externalController.state : internalState;
+  const setState = setInternalState;
+  const activeCaseId = externalController ? externalController.activeCaseId : internalCaseId;
+  const setActiveCaseId = externalController ? externalController.setActiveCaseId : setInternalCaseId;
+
+  useEffect(() => {
+    if (initialRole) {
+      setRole(initialRole);
+    }
+  }, [initialRole]);
+
   // Persist locally so refresh keeps every demo interaction intact across roles
   useEffect(() => {
+    if (externalController) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // ignore quota errors from large photos
     }
-  }, [state]);
+  }, [state, externalController]);
 
   const activeCase = useMemo(
     () => state.cases.find((c) => c.id === activeCaseId) || state.cases[0] || null,
@@ -600,11 +621,17 @@ export function RecoveryHub({
     decision: 'approved' | 'partial_approved' | 'rejected' | 'settled',
     updatedItems: ClaimLineItem[],
     note: string,
+    utrNumber?: string,
+    expectedVersion?: number,
   ) => {
     const target = state.claims.find((c) => c.id === claimId);
-    const approvedAmount = updatedItems.reduce((s, li) => s + li.approvedAmount, 0);
-    const claimedAmount = updatedItems.reduce((s, li) => s + li.billedAmount, 0);
-    const deductedAmount = Math.max(0, claimedAmount - approvedAmount);
+    if (expectedVersion !== undefined && target && (target.version ?? 1) !== expectedVersion) {
+      onNotify('Claim record changed since you opened it. Latest claim version reloaded.', 'alert');
+      return;
+    }
+    const { claimedAmount, approvedAmount, deductedAmount } = computeClaimTotalsPaise(updatedItems);
+    const cleanUtr = utrNumber?.trim() || target?.utrNumber;
+    const nowMs = Date.now();
     setState((prev) => ({
       ...prev,
       claims: prev.claims.map((c) =>
@@ -616,8 +643,11 @@ export function RecoveryHub({
               claimedAmount,
               approvedAmount,
               deductedAmount,
+              version: (c.version ?? 1) + 1,
+              utrNumber: decision === 'settled' ? cleanUtr : c.utrNumber,
+              settledAtMs: decision === 'settled' ? nowMs : c.settledAtMs,
               notes: note || c.notes,
-              updatedAtMs: Date.now(),
+              updatedAtMs: nowMs,
             }
           : c,
       ),
@@ -629,7 +659,10 @@ export function RecoveryHub({
           resourceType: 'insurance_claim',
           resourceId: claimId,
           action: 'update',
-          consentPurpose: `Claim adjudicated: ${decision} (Approved ₹${approvedAmount})`,
+          consentPurpose:
+            decision === 'settled' && cleanUtr
+              ? `Claim settled with UTR ${cleanUtr} (Paid ₹${approvedAmount})`
+              : `Claim adjudicated: ${decision} (Approved ₹${approvedAmount})`,
         },
         prev.auditLogs,
       ),
@@ -637,11 +670,17 @@ export function RecoveryHub({
         'claim',
         'sms',
         `Claim ${decision.replace('_', ' ')} · ${claimId}`,
-        `Approved ₹${approvedAmount.toLocaleString('en-IN')} · Deducted ₹${deductedAmount.toLocaleString('en-IN')}`,
+        decision === 'settled' && cleanUtr
+          ? `UTR ${cleanUtr} issued · Paid ₹${approvedAmount.toLocaleString('en-IN')}`
+          : `Approved ₹${approvedAmount.toLocaleString('en-IN')} · Deducted ₹${deductedAmount.toLocaleString('en-IN')}`,
         prev.notifications,
       ),
     }));
-    onNotify(`Claim ${claimId} marked ${decision.replace('_', ' ')}.`);
+    onNotify(
+      decision === 'settled' && cleanUtr
+        ? `Claim ${claimId} settled (UTR ${cleanUtr}).`
+        : `Claim ${claimId} marked ${decision.replace('_', ' ')}.`,
+    );
   };
 
   const handleAddExpense = (payload: Omit<OutOfPocketExpense, 'id'>) => {
@@ -773,12 +812,16 @@ export function RecoveryHub({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() =>
-                        setState((p) => ({
-                          ...p,
-                          notifications: p.notifications.map((n) => ({ ...n, read: true })),
-                        }))
-                      }
+                      onClick={() => {
+                        if (externalController) {
+                          externalController.markAllNotificationsRead();
+                        } else {
+                          setState((p) => ({
+                            ...p,
+                            notifications: p.notifications.map((n) => ({ ...n, read: true })),
+                          }));
+                        }
+                      }}
                       className="text-[11px] font-semibold text-[#0F766E]"
                     >
                       Mark read
@@ -836,8 +879,8 @@ export function RecoveryHub({
           </div>
         </div>
 
-        {/* Instant Role Switcher (gated off in production unless VITE_ENABLE_DEMO_ROLES=true) */}
-        {demoRolesEnabled && (
+        {/* Instant Role Switcher (hidden when rendered inside role-scoped shell or production without VITE_ENABLE_DEMO_ROLES) */}
+        {demoRolesEnabled && !hideRoleSwitcher && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#92400E] bg-[#FFFBEB] border border-amber-300 px-2.5 py-1 rounded-md whitespace-nowrap shrink-0">
               DEMO MODE · Sandbox
@@ -868,6 +911,7 @@ export function RecoveryHub({
       {(role === 'patient' || role === 'caregiver') && (
         <PatientRecoveryPortal
           role={role}
+          initialSubView={initialPatientSubView}
           lang={lang}
           onChangeLang={setLang}
           protocols={state.protocols}
@@ -879,16 +923,16 @@ export function RecoveryHub({
           messages={state.messages}
           claims={state.claims}
           expenses={state.expenses}
-          onToggleTask={handleToggleTask}
-          onSubmitSymptom={handleSubmitSymptom}
-          onSendMessage={handleSendMessage}
-          onCreateCase={handleCreateOrPublishCase}
-          onInviteCaregiver={handleInviteCaregiver}
-          onRevokeCaregiver={handleRevokeCaregiver}
-          onRespondClaimQuery={handleRespondClaimQuery}
-          onAddExpense={handleAddExpense}
-          onUpdateExpense={handleUpdateExpense}
-          onDeleteExpense={handleDeleteExpense}
+          onToggleTask={externalController ? externalController.handleToggleTask : handleToggleTask}
+          onSubmitSymptom={externalController ? externalController.handleSubmitSymptom : handleSubmitSymptom}
+          onSendMessage={externalController ? externalController.handleSendMessage : handleSendMessage}
+          onCreateCase={externalController ? externalController.handleCreateOrPublishCase : handleCreateOrPublishCase}
+          onInviteCaregiver={externalController ? externalController.handleInviteCaregiver : handleInviteCaregiver}
+          onRevokeCaregiver={externalController ? externalController.handleRevokeCaregiver : handleRevokeCaregiver}
+          onRespondClaimQuery={externalController ? externalController.handleRespondClaimQuery : handleRespondClaimQuery}
+          onAddExpense={externalController ? externalController.handleAddExpense : handleAddExpense}
+          onUpdateExpense={externalController ? externalController.handleUpdateExpense : handleUpdateExpense}
+          onDeleteExpense={externalController ? externalController.handleDeleteExpense : handleDeleteExpense}
           onNotify={onNotify}
           abhaNumberDefault={abhaNumberDefault}
           patientNameDefault={patientNameDefault}

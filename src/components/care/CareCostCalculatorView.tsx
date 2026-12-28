@@ -310,7 +310,7 @@ export function CareCostCalculatorView({
                 key={mode}
                 type="button"
                 onClick={() => setCareMode(mode)}
-                className={`min-h-[34px] rounded-lg text-[11px] font-bold transition-colors ${
+                className={`min-h-[40px] rounded-xl text-[11px] font-bold transition-colors ${
                   careMode === mode ? 'bg-[#0F766E] text-white' : 'text-[#4A6066] hover:text-[#0F2429]'
                 }`}
               >
@@ -438,7 +438,7 @@ export function CareCostCalculatorView({
             <button
               type="button"
               onClick={onOpenSevaVolunteers}
-              className="min-h-[34px] px-3 rounded-lg bg-white hover:bg-[#E6F4F3] border border-[#0F766E]/40 text-[#0F766E] text-[11px] font-bold"
+              className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-[#E6F4F3] border border-[#0F766E]/40 text-[#0F766E] text-[11px] font-bold"
             >
               Browse Free Seva Volunteers →
             </button>

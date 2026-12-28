@@ -243,7 +243,7 @@ export function WellnessToolsView({ onBookClinicEscort }: WellnessToolsViewProps
                     key={u}
                     type="button"
                     onClick={() => setHeightUnit(u)}
-                    className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold ${
+                    className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold ${
                       heightUnit === u ? 'bg-white text-[#0F2429] shadow-sm' : 'text-[#4A6066]'
                     }`}
                   >
@@ -257,7 +257,7 @@ export function WellnessToolsView({ onBookClinicEscort }: WellnessToolsViewProps
                     key={g}
                     type="button"
                     onClick={() => setGender(g)}
-                    className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold capitalize ${
+                    className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold capitalize ${
                       gender === g ? 'bg-white text-[#0F2429] shadow-sm' : 'text-[#4A6066]'
                     }`}
                   >
@@ -445,7 +445,7 @@ export function WellnessToolsView({ onBookClinicEscort }: WellnessToolsViewProps
                     key={sn}
                     type="button"
                     onClick={() => setSeasonFilter(sn)}
-                    className={`min-h-[34px] px-3 rounded-lg text-[11px] font-semibold border whitespace-nowrap ${
+                    className={`min-h-[40px] px-3.5 rounded-xl text-[11px] font-semibold border whitespace-nowrap ${
                       seasonFilter === sn
                         ? 'bg-[#E6F4F3] text-[#0F766E] border-[#0F766E]/40'
                         : 'bg-white text-[#4A6066] border-[#DAE6E6]'

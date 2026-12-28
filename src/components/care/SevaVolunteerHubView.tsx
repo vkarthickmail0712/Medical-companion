@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Download,
+  Droplets,
   FileText,
   HandHeart,
   Heart,
@@ -24,10 +25,15 @@ const VOLUNTEER_STORAGE_KEY = 'manitha_neeyam_seva_volunteers_v1';
 
 interface SevaVolunteerHubViewProps {
   onRequestFreeSeva: (volunteer?: SevaVolunteerProfile) => void;
+  onOpenDonorOnboarding?: () => void;
   onNotify?: (msg: string, tone?: 'ok' | 'alert') => void;
 }
 
-export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunteerHubViewProps) {
+export function SevaVolunteerHubView({
+  onRequestFreeSeva,
+  onOpenDonorOnboarding,
+  onNotify,
+}: SevaVolunteerHubViewProps) {
   const [communityVolunteers, setCommunityVolunteers] = useState<SevaVolunteerProfile[]>(() => {
     try {
       const raw = localStorage.getItem(VOLUNTEER_STORAGE_KEY);
@@ -164,6 +170,16 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
               <UserPlus className="w-3.5 h-3.5 text-[#0F766E]" />
               {showSignup ? 'Hide Volunteer Form' : 'Join as Seva Volunteer'}
             </button>
+            {onOpenDonorOnboarding && (
+              <button
+                type="button"
+                onClick={onOpenDonorOnboarding}
+                className="min-h-[44px] px-4 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-900 text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Droplets className="w-3.5 h-3.5 text-red-700" />
+                Blood &amp; Organ Donor Hub
+              </button>
+            )}
             <a
               href={USER_GUIDE_PDF_URL}
               target="_blank"
@@ -195,7 +211,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
               <button
                 type="button"
                 onClick={() => setFlowMode('family')}
-                className={`min-h-[36px] px-3 rounded-lg text-[11px] font-semibold border transition-colors ${
+                className={`min-h-[40px] px-3.5 rounded-xl text-[11px] font-semibold border transition-colors ${
                   flowMode === 'family'
                     ? 'bg-[#0F766E] text-white border-[#0F766E]'
                     : 'bg-white text-[#4A6066] border-[#DAE6E6]'
@@ -206,7 +222,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
               <button
                 type="button"
                 onClick={() => setFlowMode('volunteer')}
-                className={`min-h-[36px] px-3 rounded-lg text-[11px] font-semibold border transition-colors ${
+                className={`min-h-[40px] px-3.5 rounded-xl text-[11px] font-semibold border transition-colors ${
                   flowMode === 'volunteer'
                     ? 'bg-[#0F2429] text-white border-[#0F2429]'
                     : 'bg-white text-[#4A6066] border-[#DAE6E6]'
@@ -233,7 +249,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             ).map(([tag, title, sub], idx) => (
               <div key={tag} className="contents">
                 <div className="lg:col-span-2 rounded-lg bg-white border border-[#DAE6E6] px-3 py-2.5">
-                  <div className="text-[9px] font-extrabold text-[#0F766E] tracking-wider">{tag}</div>
+                  <div className="text-[11px] font-extrabold text-[#0F766E] tracking-wider">{tag}</div>
                   <div className="text-xs font-bold text-[#0F2429] mt-0.5">{title}</div>
                   <div className="text-[11px] text-[#4A6066]">{sub}</div>
                 </div>
@@ -270,6 +286,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             <Search className="w-3.5 h-3.5 text-[#4A6066] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
+              aria-label="Search volunteer by area, skill, or name"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search area, skill or name…"
@@ -297,6 +314,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             <input
               type="text"
               required
+              aria-label="Volunteer full name"
               value={volName}
               onChange={(e) => setVolName(e.target.value)}
               placeholder="Full name *"
@@ -304,6 +322,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             />
             <input
               type="text"
+              aria-label="Volunteer background"
               value={volRole}
               onChange={(e) => setVolRole(e.target.value)}
               placeholder="Background (e.g. Student, Retired)"
@@ -312,6 +331,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             <input
               type="text"
               required
+              aria-label="City or locality"
               value={volArea}
               onChange={(e) => setVolArea(e.target.value)}
               placeholder="City / Area (e.g. Adyar) *"
@@ -319,6 +339,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
             />
             <input
               type="text"
+              aria-label="Availability schedule"
               value={volAvailability}
               onChange={(e) => setVolAvailability(e.target.value)}
               placeholder="Availability (e.g. Weekends)"
@@ -337,7 +358,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
                       key={lang}
                       type="button"
                       onClick={() => toggleLanguage(lang)}
-                      className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                      className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
                         active
                           ? 'bg-[#0F766E] border-[#0F766E] text-white'
                           : 'bg-white border-[#DAE6E6] text-[#4A6066]'
@@ -359,7 +380,7 @@ export function SevaVolunteerHubView({ onRequestFreeSeva, onNotify }: SevaVolunt
                       key={skill}
                       type="button"
                       onClick={() => toggleSkill(skill)}
-                      className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-medium border transition-colors ${
+                      className={`min-h-[40px] px-3 rounded-xl text-[11px] font-medium border transition-colors ${
                         active
                           ? 'bg-[#0F2429] border-[#0F2429] text-white'
                           : 'bg-white border-[#DAE6E6] text-[#4A6066]'
