@@ -20,7 +20,8 @@ import {
 import { HUB_CLUSTERS, type CareHubSubTab } from '../components/care/CareHubView';
 import { type DonorHubSubTab } from '../components/care/BloodAndDonorHubView';
 import { type DecodeSubTab } from '../components/care/DecodeHubView';
-import { BreadcrumbBar, type BreadcrumbItem } from '../components/shared/BreadcrumbBar';
+import type { PatientSubView } from '../components/recovery/PatientRecoveryPortal';
+import { BreadcrumbBar, type BreadcrumbItem, type BreadcrumbMenuGroup } from '../components/shared/BreadcrumbBar';
 import { type SupportJumpTab } from '../components/shared/CorporateHeaderMenu';
 import { ClinicalDisclaimerBanner, SkeletonCard } from '../design-system/AsyncPrimitives';
 import type { RecoveryPlatformController } from '../hooks/useRecoveryPlatformState';
@@ -169,6 +170,7 @@ export function ConsumerMobileShell(props: ConsumerMobileShellProps) {
   const isAttender = persona === 'attender';
   const [internalBookSubView, setInternalBookSubView] = useState<'new' | 'track'>('new');
   const [internalClaimsSubView, setInternalClaimsSubView] = useState<'claims' | 'abha'>('claims');
+  const [recoverySubView, setRecoverySubView] = useState<PatientSubView>('today');
 
   const bookSubView = props.bookSubView ?? internalBookSubView;
   const setBookSubView = (sub: 'new' | 'track') => {
@@ -279,7 +281,13 @@ export function ConsumerMobileShell(props: ConsumerMobileShellProps) {
       ];
     }
     if (activeTab === 'home') {
-      return [{ id: 'bc-home-current', label: 'Home' }];
+      return [
+        root,
+        {
+          id: 'bc-home-overview',
+          label: isAttender ? 'Family Attender Overview' : 'Care Overview',
+        },
+      ];
     }
     if (activeTab === 'book_help') {
       return [
@@ -296,7 +304,27 @@ export function ConsumerMobileShell(props: ConsumerMobileShellProps) {
       ];
     }
     if (activeTab === 'recovery') {
-      return [root, { id: 'bc-rec', label: 'Post-Op Recovery' }];
+      const recoverySubLabels: Record<PatientSubView, string> = {
+        today: "Today's Care Plan",
+        checkin: '1-Min Symptom Check-In',
+        claims: 'Claims & Out-of-Pocket',
+        messages: 'Care Team Messages',
+        library: 'Recovery Protocols',
+        caregiver: 'Family & Caregivers',
+        onboarding: 'New Case / Discharge Scan',
+      };
+      return [
+        root,
+        {
+          id: 'bc-rec',
+          label: 'Post-Op Recovery',
+          onClick: () => setRecoverySubView('today'),
+        },
+        {
+          id: `bc-rec-${recoverySubView}`,
+          label: recoverySubLabels[recoverySubView] || "Today's Care Plan",
+        },
+      ];
     }
     if (activeTab === 'claims') {
       return [
@@ -314,6 +342,147 @@ export function ConsumerMobileShell(props: ConsumerMobileShellProps) {
     }
     return [root, { id: 'bc-prof', label: 'Profile & Privacy' }];
   })();
+
+  const breadcrumbMenuGroups: BreadcrumbMenuGroup[] = [
+    {
+      id: 'bmg-care',
+      label: 'Primary Care Navigation',
+      items: [
+        {
+          id: 'nav-home',
+          label: 'Home · Care Overview',
+          active: activeTab === 'home' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('home');
+          },
+        },
+        {
+          id: 'nav-book',
+          label: 'Book Attender & Escort',
+          active: activeTab === 'book_help' && bookSubView === 'new' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('book_help');
+            setBookSubView('new');
+          },
+        },
+        {
+          id: 'nav-track',
+          label: 'Live Visit Track & OTP',
+          active: activeTab === 'book_help' && bookSubView === 'track' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('book_help');
+            setBookSubView('track');
+          },
+        },
+        {
+          id: 'nav-recovery',
+          label: 'Post-Op Recovery Plan',
+          active: activeTab === 'recovery' && recoverySubView !== 'checkin' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('recovery');
+            setRecoverySubView('today');
+          },
+        },
+        {
+          id: 'nav-checkin',
+          label: 'Symptom Check-In',
+          active: activeTab === 'recovery' && recoverySubView === 'checkin' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('recovery');
+            setRecoverySubView('checkin');
+          },
+        },
+        {
+          id: 'nav-claims',
+          label: 'Live NHCX Claims',
+          active: activeTab === 'claims' && claimsSubView === 'claims' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('claims');
+            setClaimsSubView('claims');
+          },
+        },
+        {
+          id: 'nav-abha',
+          label: 'ABHA Health Records & KYC',
+          active: activeTab === 'claims' && claimsSubView === 'abha' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('claims');
+            setClaimsSubView('abha');
+          },
+        },
+        {
+          id: 'nav-profile',
+          label: 'Profile & Privacy',
+          active: activeTab === 'profile' && !careDirectoryOpen,
+          onSelect: () => {
+            onCloseCareDirectory();
+            onChangeTab('profile');
+          },
+        },
+      ],
+    },
+    {
+      id: 'bmg-directories',
+      label: 'Care Directories, Decode & Help',
+      items: [
+        {
+          id: 'dir-hospitals',
+          label: 'Chennai & India Hospitals',
+          active: careDirectoryOpen && props.careHubSubTab === 'directory',
+          onSelect: () => onOpenCareDirectory('directory'),
+        },
+        {
+          id: 'dir-seva',
+          label: 'Free Seva Volunteers (₹0)',
+          active: careDirectoryOpen && props.careHubSubTab === 'seva',
+          onSelect: () => onOpenCareDirectory('seva'),
+        },
+        {
+          id: 'dir-donors',
+          label: 'Blood Banks & Organ Donors',
+          active: careDirectoryOpen && props.careHubSubTab === 'donors',
+          onSelect: () => onOpenCareDirectory('donors', { donorSubTab: 'blood_banks' }),
+        },
+        {
+          id: 'dir-decode',
+          label: 'Decode Center (Labs & Meds)',
+          active: careDirectoryOpen && props.careHubSubTab === 'decode',
+          onSelect: () => onOpenCareDirectory('decode', { decodeSubTab: 'symptoms_decode' }),
+        },
+        {
+          id: 'dir-camps',
+          label: 'Health & Blood Camps',
+          active: careDirectoryOpen && props.careHubSubTab === 'camps',
+          onSelect: () => onOpenCareDirectory('camps'),
+        },
+        {
+          id: 'dir-calc',
+          label: 'Cost & 10 km Calculator',
+          active: careDirectoryOpen && props.careHubSubTab === 'calculator',
+          onSelect: () => onOpenCareDirectory('calculator'),
+        },
+        {
+          id: 'dir-insurers',
+          label: 'Policy Decode & Schemes',
+          active: careDirectoryOpen && (props.careHubSubTab === 'insurers' || props.careHubSubTab === 'schemes'),
+          onSelect: () => onOpenCareDirectory('insurers'),
+        },
+        {
+          id: 'dir-support',
+          label: 'FAQs, About & Support',
+          active: careDirectoryOpen && props.careHubSubTab === 'support',
+          onSelect: () => onOpenCareDirectory('support', { supportSubTab: 'faqs' }),
+        },
+      ],
+    },
+  ];
 
   const elapsed = props.activeCasePreview
     ? formatElapsedRecovery(props.activeCasePreview.procedureTimestampMs)
@@ -723,7 +892,8 @@ export function ConsumerMobileShell(props: ConsumerMobileShellProps) {
           <Suspense fallback={<SkeletonCard lines={5} />}>
             <RecoveryHub
               initialRole={isAttender ? 'caregiver' : 'patient'}
-              initialPatientSubView="today"
+              initialPatientSubView={recoverySubView}
+              onPatientSubViewChange={setRecoverySubView}
               hideRoleSwitcher
               externalController={props.recoveryController}
               abhaNumberDefault={props.abhaIdentity.abhaNumber}
@@ -916,11 +1086,13 @@ export function ConsumerMobileShell(props: ConsumerMobileShellProps) {
         </div>
       </div>
 
-      {/* Live Semantic Breadcrumb Menu (shown on sub-views and Care Directory) */}
-      {(careDirectoryOpen || activeTab !== 'home') && (
-        <BreadcrumbBar
-          items={breadcrumbs}
-          rightAction={
+      {/* Live Semantic Breadcrumb Menu (always shown across Home, tabs, and Care Directory) */}
+      <BreadcrumbBar
+        items={breadcrumbs}
+        menuLabel="Navigate"
+        menuGroups={breadcrumbMenuGroups}
+        rightAction={
+          careDirectoryOpen || activeTab !== 'home' ? (
             <button
               type="button"
               onClick={() => {
@@ -931,9 +1103,17 @@ export function ConsumerMobileShell(props: ConsumerMobileShellProps) {
             >
               Back to Home
             </button>
-          }
-        />
-      )}
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenCareDirectory('directory')}
+              className="min-h-[40px] px-3 rounded-xl bg-[#E6F4F3] hover:bg-[#D1ECEA] text-[#0F766E] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+            >
+              Care Directories
+            </button>
+          )
+        }
+      />
 
       {renderSection()}
 

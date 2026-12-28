@@ -348,6 +348,19 @@ export function EnterpriseDesktopShell(props: EnterpriseDesktopShellProps) {
               },
             ];
           })()}
+          menuLabel="Modules"
+          menuGroups={[
+            {
+              id: 'ent-modules',
+              label: ROLE_TITLES[role],
+              items: permittedModules.map((modId) => ({
+                id: `ent-mod-${modId}`,
+                label: MODULE_META[modId].label,
+                active: effectiveModule === modId,
+                onSelect: () => setActiveModule(modId),
+              })),
+            },
+          ]}
           rightAction={
             props.onReturnHome ? (
               <button

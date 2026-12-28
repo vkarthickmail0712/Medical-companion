@@ -427,10 +427,10 @@ export function CorporateHeaderMenu({
         onClick={() => setMobileOpen((v) => !v)}
         aria-label="Open full corporate directory menu"
         aria-expanded={mobileOpen}
-        className="lg:hidden min-h-[40px] min-w-[40px] px-2.5 sm:px-3 rounded-lg border border-[#DAE6E6] bg-[#F6FAFA] text-[#0F2429] text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
+        className="lg:hidden min-h-[40px] min-w-[40px] px-2 sm:px-3 rounded-lg border border-[#DAE6E6] bg-[#F6FAFA] text-[#0F2429] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 shrink-0"
       >
-        {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-        <span className="hidden sm:inline">Menu</span>
+        {mobileOpen ? <X className="w-4 h-4 shrink-0" /> : <Menu className="w-4 h-4 shrink-0" />}
+        <span>Menu</span>
       </button>
 
       {/* Slide-Down Grouped Mobile/Tablet Mega Menu */}

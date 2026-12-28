@@ -200,6 +200,19 @@ export function CompanionFieldShell({
                     : 'KYC & Safety',
           },
         ]}
+        menuLabel="Navigate"
+        menuGroups={[
+          {
+            id: 'comp-tabs',
+            label: 'Field Companion Workspace',
+            items: [
+              { id: 'ct-jobs', label: `Incoming Jobs (${incomingRequests.length})`, active: tab === 'jobs', onSelect: () => setTab('jobs') },
+              { id: 'ct-active', label: `Active Visit (${activeShifts.length})`, active: tab === 'active_visit', onSelect: () => setTab('active_visit') },
+              { id: 'ct-earn', label: 'Earnings & UTR', active: tab === 'earnings', onSelect: () => setTab('earnings') },
+              { id: 'ct-kyc', label: 'KYC & Safety', active: tab === 'kyc_safety', onSelect: () => setTab('kyc_safety') },
+            ],
+          },
+        ]}
         rightAction={
           onReturnHome ? (
             <button

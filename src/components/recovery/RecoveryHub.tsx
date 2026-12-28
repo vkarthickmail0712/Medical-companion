@@ -99,6 +99,7 @@ function loadInitialState(): PersistedRecoveryState {
 interface RecoveryHubProps {
   initialRole?: RecoveryRole;
   initialPatientSubView?: PatientSubView;
+  onPatientSubViewChange?: (sub: PatientSubView) => void;
   hideRoleSwitcher?: boolean;
   externalController?: RecoveryPlatformController;
   abhaNumberDefault: string;
@@ -123,6 +124,7 @@ const ROLE_OPTIONS: Array<{ id: RecoveryRole; label: string; Icon: typeof HeartP
 export function RecoveryHub({
   initialRole,
   initialPatientSubView,
+  onPatientSubViewChange,
   hideRoleSwitcher = false,
   externalController,
   abhaNumberDefault,
@@ -912,6 +914,7 @@ export function RecoveryHub({
         <PatientRecoveryPortal
           role={role}
           initialSubView={initialPatientSubView}
+          onSubViewChange={onPatientSubViewChange}
           lang={lang}
           onChangeLang={setLang}
           protocols={state.protocols}

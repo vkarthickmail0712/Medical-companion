@@ -93,6 +93,7 @@ interface PatientRecoveryPortalProps {
   onBookTeleconsult: () => void;
   onFindEr: () => void;
   initialSubView?: PatientSubView;
+  onSubViewChange?: (sub: PatientSubView) => void;
 }
 
 const CATEGORY_LABEL: Record<MilestoneCategory, string> = {
@@ -161,6 +162,7 @@ export function PatientRecoveryPortal({
   onBookTeleconsult,
   onFindEr,
   initialSubView,
+  onSubViewChange,
 }: PatientRecoveryPortalProps) {
   const t = I18N_LABELS[lang];
   const isCaregiver = role === 'caregiver';
@@ -176,6 +178,17 @@ export function PatientRecoveryPortal({
   const [subView, setSubView] = useState<PatientSubView>(
     initialSubView || (activeCase ? 'today' : 'onboarding'),
   );
+
+  useEffect(() => {
+    if (initialSubView) {
+      setSubView(initialSubView);
+    }
+  }, [initialSubView]);
+
+  const selectSubView = (next: PatientSubView) => {
+    setSubView(next);
+    onSubViewChange?.(next);
+  };
   const elapsed = useMemo(
     () => (activeCase ? formatElapsedRecovery(activeCase.procedureTimestampMs) : { dayNumber: 0, hoursElapsed: 0, label: 'Day 0' }),
     [activeCase],
@@ -388,7 +401,7 @@ export function PatientRecoveryPortal({
     setPhotoDataUrl(undefined);
     setPhotoLabel(undefined);
     if (previewEval.triggered) {
-      setSubView('today');
+      selectSubView('today');
     }
   };
 
@@ -481,7 +494,7 @@ export function PatientRecoveryPortal({
       caregivers: [],
     });
     setSelectedDay(0);
-    setSubView('today');
+    selectSubView('today');
   };
 
   const totalReimbursable = fromPaise(
@@ -509,7 +522,7 @@ export function PatientRecoveryPortal({
               value={activeCase?.id || ''}
               onChange={(e) => {
                 onSelectCase(e.target.value);
-                setSubView('today');
+                selectSubView('today');
               }}
               className="min-h-[40px] px-3 rounded-xl border border-[#DAE6E6] bg-[#F6FAFA] text-xs font-semibold text-[#0F2429]"
             >
@@ -522,7 +535,7 @@ export function PatientRecoveryPortal({
           )}
           <button
             type="button"
-            onClick={() => setSubView('onboarding')}
+            onClick={() => selectSubView('onboarding')}
             className="min-h-[40px] px-3 rounded-xl bg-[#E6F4F3] text-[#0F766E] hover:bg-teal-100 text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -600,7 +613,7 @@ export function PatientRecoveryPortal({
           <button
             key={key}
             type="button"
-            onClick={() => setSubView(key)}
+            onClick={() => selectSubView(key)}
             className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
               subView === key
                 ? 'bg-[#0F766E] text-white border-[#0F766E]'
@@ -1165,7 +1178,7 @@ export function PatientRecoveryPortal({
               )}
               <button
                 type="button"
-                onClick={() => setSubView('checkin')}
+                onClick={() => selectSubView('checkin')}
                 className="w-full min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#0D5F59] text-white text-xs font-semibold inline-flex items-center justify-center gap-2"
               >
                 <Activity className="w-4 h-4" />
@@ -1181,7 +1194,7 @@ export function PatientRecoveryPortal({
                   </h3>
                   <button
                     type="button"
-                    onClick={() => setSubView('claims')}
+                    onClick={() => selectSubView('claims')}
                     className="text-xs font-semibold text-[#0F766E] hover:underline"
                   >
                     View

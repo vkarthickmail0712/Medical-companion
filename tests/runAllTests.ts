@@ -442,12 +442,28 @@ async function main() {
 
     const bcBar = fs.readFileSync(path.join(srcDir, 'components/shared/BreadcrumbBar.tsx'), 'utf8');
     assert.ok(bcBar.includes('overflow-x-auto') && bcBar.includes('flex-nowrap sm:flex-wrap'));
+    assert.ok(bcBar.includes('role="menu"') && bcBar.includes('menuGroups'));
 
     const consumerShell = fs.readFileSync(path.join(srcDir, 'shells/ConsumerMobileShell.tsx'), 'utf8');
-    assert.ok(consumerShell.includes('bc-decode-') && consumerShell.includes('bc-donor-') && consumerShell.includes('bc-support-'));
+    assert.ok(consumerShell.includes('bc-decode-') && consumerShell.includes('bc-donor-') && consumerShell.includes('bc-support-') && consumerShell.includes('bc-rec-'));
+    assert.equal(consumerShell.includes("(careDirectoryOpen || activeTab !== 'home') &&"), false, 'BreadcrumbBar must stay visible on Home too');
+    assert.ok(consumerShell.includes('breadcrumbMenuGroups'));
 
     const enterpriseShell = fs.readFileSync(path.join(srcDir, 'shells/EnterpriseDesktopShell.tsx'), 'utf8');
-    assert.ok(enterpriseShell.includes('bc-sub-admin-') && enterpriseShell.includes('bc-sub-analytics-'));
+    assert.ok(enterpriseShell.includes('bc-sub-admin-') && enterpriseShell.includes('bc-sub-analytics-') && enterpriseShell.includes('menuGroups'));
+
+    const companionShell = fs.readFileSync(path.join(srcDir, 'shells/CompanionFieldShell.tsx'), 'utf8');
+    assert.ok(companionShell.includes('menuGroups'));
+
+    for (const relSub of [
+      'components/care/DecodeHubView.tsx',
+      'components/care/BloodAndDonorHubView.tsx',
+      'components/care/HelpSupportHubView.tsx',
+      'components/recovery/PatientRecoveryPortal.tsx',
+    ]) {
+      const subTxt = fs.readFileSync(path.join(srcDir, relSub), 'utf8');
+      assert.ok(subTxt.includes('useEffect('), `${relSub} must sync initial sub-tab prop via useEffect`);
+    }
   });
 
   // =========================================================================
